@@ -1,12 +1,9 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
 import { CadenceEngine } from '../engine/cadenceEngine.js';
 
 /**
  * Endpoint de Cron universal (compatível com Vercel Serverless Function / Netlify Scheduled Function / Execução Manual via CLI).
  */
-export async function handler(req: any, res: any) {
+export default async function handler(req: any, res: any) {
   try {
     // Validação de token de segurança (Bearer token ou query param secret)
     const authHeader = req.headers?.authorization || req.headers?.['x-cron-secret'];
