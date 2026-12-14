@@ -102,10 +102,73 @@ export class CadenceEngine {
    * Executa uma pausa humanizada (jitter).
    */
   private async applyJitter(): Promise<void> {
-    const minSec = parseInt(process.env.JITTER_MIN_SECONDS || '30', 10);
-    const maxSec = parseInt(process.env.JITTER_MAX_SECONDS || '90', 10);
+    const minSec = parseInt(process.env.JITTER_MIN_SECONDS || '8', 10);
+    const maxSec = parseInt(process.env.JITTER_MAX_SECONDS || '15', 10);
     const randomSec = Math.floor(Math.random() * (maxSec - minSec + 1)) + minSec;
     await new Promise((resolve) => setTimeout(resolve, randomSec * 1000));
+  }
+
+  /**
+   * Calcula o limite diário de aquecimento de domínio progressivo (Domain Warmup inteligente).
+   * - Dias 0 a 7 (Semana 1): máx 20 e-mails/dia
+   * - Dias 8 a 14 (Semana 2): máx 50 e-mails/dia
+   * - Dias 15 a 21 (Semana 3): máx 100 e-mails/dia
+   * - Dias 22 a 30 (Semana 4): máx 200 e-mails/dia
+   * - Após 30 dias: capacidade máxima configurada no .env (MAX_DAILY_EMAILS)
+   */
+  private calculateWarmupLimit(contacts: ContactRow[]): number {
+    const maxConfiguredDaily = parseInt(process.env.MAX_DAILY_EMAILS || '500', 10);
+
+    // Encontrar a data do primeiro e-mail enviado na planilha
+    let earliestDate: Date | null = null;
+    for (const c of contacts) {
+      const dates = [c.email01, c.email02, c.email03, c.email04, c.email05, c.dataHora];
+      for (const dStr of dates) {
+        if (dStr) {
+          const d = new Date(dStr);
+          if (!isNaN(d.getTime())) {
+            if (!earliestDate || d < earliestDate) {
+              earliestDate = d;
+            }
+          }
+        }
+      }
+    }
+
+    // Se nenhum e-mail foi enviado ainda, estamos no Dia 1 (Início do Aquecimento)
+    if (!earliestDate) {
+      return 20; // Limite inicial seguro da Semana 1
+    }
+
+    const now = new Date();
+    const diffDays = Math.floor((now.getTime() - earliestDate.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (diffDays <= 7) return 20;   // Semana 1
+    if (diffDays <= 14) return 50;  // Semana 2
+    if (diffDays <= 21) return 100; // Semana 3
+    if (diffDays <= 30) return 200; // Semana 4
+
+    return maxConfiguredDaily;      // Após 1 mês, domínio aquecido: limite total
+  }
+
+  /**
+   * Conta quantos e-mails já foram enviados na data de hoje (America/Sao_Paulo).
+   */
+  private countEmailsSentToday(contacts: ContactRow[]): number {
+    const now = new Date();
+    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // formato YYYY-MM-DD
+
+    let count = 0;
+    for (const c of contacts) {
+      const dates = [c.email01, c.email02, c.email03, c.email04, c.email05];
+      for (const dStr of dates) {
+        if (dStr && dStr.startsWith(todayStr)) {
+          count++;
+          break; // Conta 1 por contato no dia
+        }
+      }
+    }
+    return count;
   }
 
   /**
@@ -113,7 +176,7 @@ export class CadenceEngine {
    */
   async runCadenceCycle(): Promise<ExecutionReport> {
     const isDryRun = process.env.DRY_RUN === 'true';
-    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '48');
+    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '168'); // 1 semana
     const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '10', 10);
 
     const report: ExecutionReport = {
@@ -131,13 +194,11 @@ export class CadenceEngine {
       return report;
     }
 
-    // Se estiver em modo dry-run sem planilha configurada, simula dados de teste para validação
     let contacts: ContactRow[] = [];
     try {
       contacts = await this.sheetsService.getContacts();
     } catch (err: any) {
       if (isDryRun) {
-        console.log('[DRY-RUN] Planilha não acessível ou sem credenciais. Usando contato de exemplo para teste local...');
         contacts = [
           {
             rowIndex: 2,
@@ -160,9 +221,31 @@ export class CadenceEngine {
     }
 
     report.totalProcessed = contacts.length;
+
+    // Verificar Limite de Aquecimento Inteligente (Domain Warmup)
+    const warmupLimit = this.calculateWarmupLimit(contacts);
+    const sentToday = this.countEmailsSentToday(contacts);
+
+    if (!isDryRun && sentToday >= warmupLimit) {
+      report.aiSummary = `Aquecimento de Domínio: Limite diário de ${warmupLimit} e-mails atingido para hoje (${sentToday} enviados). Pausando até amanhã para proteger a reputação do domínio.`;
+      return report;
+    }
+
     let sentInThisRun = 0;
 
     for (const contact of contacts) {
+      // Verificar se estouraria o limite diário de aquecimento nesta execução
+      if (!isDryRun && (sentToday + sentInThisRun) >= warmupLimit) {
+        report.details.push({
+          email: contact.email,
+          empresa: contact.empresa,
+          status: 'SKIPPED',
+          reason: `Limite diário de aquecimento de domínio (${warmupLimit} e-mails/dia) atingido.`,
+        });
+        report.skippedCount++;
+        continue;
+      }
+
       if (sentInThisRun >= maxEmailsPerRun) {
         report.details.push({
           email: contact.email,
@@ -190,7 +273,7 @@ export class CadenceEngine {
           empresa: contact.empresa,
           step,
           status: 'SKIPPED',
-          reason: `Intervalo mínimo de ${minHours}h não atingido.`,
+          reason: `Intervalo mínimo de ${minHours}h (1 semana) não atingido.`,
         });
         report.skippedCount++;
         continue;
@@ -206,13 +289,6 @@ export class CadenceEngine {
       const nowIso = new Date().toISOString();
 
       if (isDryRun) {
-        console.log(`\n[DRY-RUN SIMULAÇÃO]`);
-        console.log(`-> Etapa: ${step}`);
-        console.log(`-> Destinatário: ${destinatario} <${contact.email}>`);
-        console.log(`-> Empresa: ${contact.empresa}`);
-        console.log(`-> Assunto: ${template.subject}`);
-        console.log(`-> Corpo (HTML resumido): ${template.bodyHtml.substring(0, 150)}...\n`);
-
         report.sentCount++;
         sentInThisRun++;
         report.details.push({
@@ -264,19 +340,12 @@ export class CadenceEngine {
       }
     }
 
-    report.aiSummary = await this.aiAgentService.generateExecutionSummary(report);
+    report.aiSummary = await this.aiSummaryWithWarmup(report, warmupLimit, sentToday + sentInThisRun);
     return report;
   }
-}
 
-// CLI Execution Support for Dry Run
-if (process.argv[1] && process.argv[1].endsWith('cadenceEngine.ts')) {
-  process.env.DRY_RUN = 'true';
-  console.log('Iniciando teste local em modo DRY_RUN...');
-  const engine = new CadenceEngine();
-  engine.runCadenceCycle().then((report) => {
-    console.log('\nRelatório Final do Dry Run:', JSON.stringify(report, null, 2));
-  }).catch((err) => {
-    console.error('Erro no Dry Run:', err);
-  });
+  private async aiSummaryWithWarmup(report: ExecutionReport, warmupLimit: number, totalToday: number): Promise<string> {
+    const base = await this.aiAgentService.generateExecutionSummary(report);
+    return `${base} [Aquecimento de Domínio: ${totalToday}/${warmupLimit} e-mails enviados hoje].`;
+  }
 }
