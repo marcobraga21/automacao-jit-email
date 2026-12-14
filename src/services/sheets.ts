@@ -1,0 +1,131 @@
+import { google } from 'googleapis';
+import { ContactRow } from '../types/index.js';
+
+export class GoogleSheetsService {
+  private auth: any = null;
+  private spreadsheetId: string;
+  private tabName: string;
+
+  constructor() {
+    this.spreadsheetId = process.env.GOOGLE_SHEET_ID || '';
+    this.tabName = process.env.GOOGLE_SHEET_TAB_NAME || 'Página1';
+
+    const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || '';
+    let privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
+
+    if (privateKey) {
+      privateKey = privateKey.replace(/\\n/g, '\n');
+    }
+
+    if (this.spreadsheetId && clientEmail && privateKey) {
+      this.auth = new google.auth.JWT({
+        email: clientEmail,
+        key: privateKey,
+        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+      });
+    }
+  }
+
+  private getSheetsClient() {
+    if (!this.auth || !this.spreadsheetId) {
+      throw new Error('Credenciais do Google Sheets incompletas nas variáveis de ambiente. Configure GOOGLE_SHEET_ID, GOOGLE_CLIENT_EMAIL e GOOGLE_PRIVATE_KEY.');
+    }
+    return google.sheets({ version: 'v4', auth: this.auth });
+  }
+
+  /**
+   * Lê todos os contatos da planilha.
+   */
+  async getContacts(): Promise<ContactRow[]> {
+    const sheets = this.getSheetsClient();
+    const range = `${this.tabName}!A2:K1000`;
+
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: this.spreadsheetId,
+      range,
+    });
+
+    const rows = response.data.values;
+    if (!rows || rows.length === 0) {
+      return [];
+    }
+
+    return rows.map((row: any[], index: number) => {
+      const rowIndex = index + 2;
+      return {
+        rowIndex,
+        dataHora: row[0] || '',
+        empresa: row[1] || '',
+        nomeContato: row[2] || '',
+        email: row[3] || '',
+        whatsapp: row[4] || '',
+        status: row[5] || '',
+        email01: row[6] || '',
+        email02: row[7] || '',
+        email03: row[8] || '',
+        email04: row[9] || '',
+        email05: row[10] || '',
+      };
+    });
+  }
+
+  /**
+   * Atualiza o status e as colunas de data/hora de envio.
+   */
+  async updateContactProgress(
+    rowIndex: number,
+    status: string,
+    stepColumn: 'EMAIL 01' | 'EMAIL 02' | 'EMAIL 03' | 'EMAIL 04' | 'EMAIL 05',
+    timestamp: string
+  ): Promise<void> {
+    const sheets = this.getSheetsClient();
+
+    const stepColMap: Record<string, string> = {
+      'EMAIL 01': 'G',
+      'EMAIL 02': 'H',
+      'EMAIL 03': 'I',
+      'EMAIL 04': 'J',
+      'EMAIL 05': 'K',
+    };
+
+    const targetColLetter = stepColMap[stepColumn];
+    if (!targetColLetter) {
+      throw new Error(`Etapa de e-mail inválida: ${stepColumn}`);
+    }
+
+    const updates = [
+      {
+        range: `${this.tabName}!A${rowIndex}`,
+        values: [[timestamp]],
+      },
+      {
+        range: `${this.tabName}!F${rowIndex}`,
+        values: [[status]],
+      },
+      {
+        range: `${this.tabName}!${targetColLetter}${rowIndex}`,
+        values: [[timestamp]],
+      },
+    ];
+
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: this.spreadsheetId,
+      requestBody: {
+        valueInputOption: 'USER_ENTERED',
+        data: updates,
+      },
+    });
+  }
+
+  async updateStatus(rowIndex: number, status: string): Promise<void> {
+    const sheets = this.getSheetsClient();
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: this.spreadsheetId,
+      range: `${this.tabName}!F${rowIndex}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: {
+        values: [[status]],
+      },
+    });
+  }
+}

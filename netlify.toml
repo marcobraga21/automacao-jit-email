@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+
+# Exemplo de configuração de scheduled function na Netlify (requer Netlify Functions v2)
+[[scheduled]]
+  path = "/api/cron"
+  schedule = "0 9,14 * * 1-5"
