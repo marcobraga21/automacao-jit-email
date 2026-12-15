@@ -20,13 +20,27 @@ export class CadenceEngine {
   }
 
   /**
-   * Retorna a data e hora atual formatada no fuso horário local do Brasil (America/Sao_Paulo).
+   * Retorna a data e hora atual em formato ISO com offset explícito do Brasil (America/Sao_Paulo, -03:00)
+   * garantindo precisão matemática absoluta independente do fuso do servidor (Vercel UTC).
    */
   private getLocalTimestamp(): string {
     const now = new Date();
-    const dateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // YYYY-MM-DD
-    const timeStr = now.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour12: false }); // HH:mm:ss
-    return `${dateStr} ${timeStr}`;
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(now);
+    const p: Record<string, string> = {};
+    for (const part of parts) {
+      p[part.type] = part.value;
+    }
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}-03:00`;
   }
 
   /**
@@ -55,7 +69,14 @@ export class CadenceEngine {
    */
   private hasIntervalPassed(lastTimestampStr: string, minHours: number): boolean {
     if (!lastTimestampStr) return true;
-    const lastDate = new Date(lastTimestampStr);
+
+    // Se a string veio no formato antigo sem timezone (ex: "2026-12-15 12:00:21"), tratamos com o offset de Brasília
+    let parseStr = lastTimestampStr;
+    if (!parseStr.includes('T') && !parseStr.includes('Z') && !parseStr.includes('+') && !parseStr.includes('-')) {
+      parseStr = parseStr.replace(' ', 'T') + '-03:00';
+    }
+
+    const lastDate = new Date(parseStr);
     if (isNaN(lastDate.getTime())) return true;
 
     const now = new Date();
@@ -109,17 +130,17 @@ export class CadenceEngine {
   }
 
   /**
-   * Executa uma pausa humanizada (jitter).
+   * Executa uma pausa humanizada (jitter) curta para serverless.
    */
   private async applyJitter(): Promise<void> {
-    const minSec = parseInt(process.env.JITTER_MIN_SECONDS || '8', 10);
-    const maxSec = parseInt(process.env.JITTER_MAX_SECONDS || '15', 10);
+    const minSec = parseInt(process.env.JITTER_MIN_SECONDS || '2', 10);
+    const maxSec = parseInt(process.env.JITTER_MAX_SECONDS || '5', 10);
     const randomSec = Math.floor(Math.random() * (maxSec - minSec + 1)) + minSec;
     await new Promise((resolve) => setTimeout(resolve, randomSec * 1000));
   }
 
   /**
-   * Calcula o limite diário de aquecimento de domínio progressivo (Domain Warmup inteligente).
+   * Calcula o limite diário de aquecimento de domínio progressivo.
    */
   private calculateWarmupLimit(contacts: ContactRow[]): number {
     const maxConfiguredDaily = parseInt(process.env.MAX_DAILY_EMAILS || '500', 10);
@@ -179,8 +200,8 @@ export class CadenceEngine {
    */
   async runCadenceCycle(): Promise<ExecutionReport> {
     const isDryRun = process.env.DRY_RUN === 'true';
-    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '168');
-    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '10', 10);
+    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '2');
+    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '1', 10); // 1 por execução para evitar timeout em serverless
 
     const report: ExecutionReport = {
       timestamp: this.getLocalTimestamp(),
@@ -274,7 +295,7 @@ export class CadenceEngine {
           empresa: contact.empresa,
           step,
           status: 'SKIPPED',
-          reason: `Intervalo mínimo de ${minHours}h (1 semana) não atingido.`,
+          reason: `Intervalo mínimo de ${minHours}h não atingido.`,
         });
         report.skippedCount++;
         continue;
