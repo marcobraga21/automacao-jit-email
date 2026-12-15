@@ -20,6 +20,16 @@ export class CadenceEngine {
   }
 
   /**
+   * Retorna a data e hora atual formatada no fuso horário local do Brasil (America/Sao_Paulo).
+   */
+  private getLocalTimestamp(): string {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // YYYY-MM-DD
+    const timeStr = now.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour12: false }); // HH:mm:ss
+    return `${dateStr} ${timeStr}`;
+  }
+
+  /**
    * Valida se o horário atual está dentro da janela comercial (America/Sao_Paulo).
    */
   private isBusinessHour(): boolean {
@@ -110,16 +120,10 @@ export class CadenceEngine {
 
   /**
    * Calcula o limite diário de aquecimento de domínio progressivo (Domain Warmup inteligente).
-   * - Dias 0 a 7 (Semana 1): máx 20 e-mails/dia
-   * - Dias 8 a 14 (Semana 2): máx 50 e-mails/dia
-   * - Dias 15 a 21 (Semana 3): máx 100 e-mails/dia
-   * - Dias 22 a 30 (Semana 4): máx 200 e-mails/dia
-   * - Após 30 dias: capacidade máxima configurada no .env (MAX_DAILY_EMAILS)
    */
   private calculateWarmupLimit(contacts: ContactRow[]): number {
     const maxConfiguredDaily = parseInt(process.env.MAX_DAILY_EMAILS || '500', 10);
 
-    // Encontrar a data do primeiro e-mail enviado na planilha
     let earliestDate: Date | null = null;
     for (const c of contacts) {
       const dates = [c.email01, c.email02, c.email03, c.email04, c.email05, c.dataHora];
@@ -135,20 +139,19 @@ export class CadenceEngine {
       }
     }
 
-    // Se nenhum e-mail foi enviado ainda, estamos no Dia 1 (Início do Aquecimento)
     if (!earliestDate) {
-      return 20; // Limite inicial seguro da Semana 1
+      return 20;
     }
 
     const now = new Date();
     const diffDays = Math.floor((now.getTime() - earliestDate.getTime()) / (1000 * 60 * 60 * 24));
 
-    if (diffDays <= 7) return 20;   // Semana 1
-    if (diffDays <= 14) return 50;  // Semana 2
-    if (diffDays <= 21) return 100; // Semana 3
-    if (diffDays <= 30) return 200; // Semana 4
+    if (diffDays <= 7) return 20;
+    if (diffDays <= 14) return 50;
+    if (diffDays <= 21) return 100;
+    if (diffDays <= 30) return 200;
 
-    return maxConfiguredDaily;      // Após 1 mês, domínio aquecido: limite total
+    return maxConfiguredDaily;
   }
 
   /**
@@ -156,7 +159,7 @@ export class CadenceEngine {
    */
   private countEmailsSentToday(contacts: ContactRow[]): number {
     const now = new Date();
-    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // formato YYYY-MM-DD
+    const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
     let count = 0;
     for (const c of contacts) {
@@ -164,7 +167,7 @@ export class CadenceEngine {
       for (const dStr of dates) {
         if (dStr && dStr.startsWith(todayStr)) {
           count++;
-          break; // Conta 1 por contato no dia
+          break;
         }
       }
     }
@@ -176,11 +179,11 @@ export class CadenceEngine {
    */
   async runCadenceCycle(): Promise<ExecutionReport> {
     const isDryRun = process.env.DRY_RUN === 'true';
-    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '168'); // 1 semana
+    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '168');
     const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '10', 10);
 
     const report: ExecutionReport = {
-      timestamp: new Date().toISOString(),
+      timestamp: this.getLocalTimestamp(),
       totalProcessed: 0,
       sentCount: 0,
       failedCount: 0,
@@ -222,7 +225,6 @@ export class CadenceEngine {
 
     report.totalProcessed = contacts.length;
 
-    // Verificar Limite de Aquecimento Inteligente (Domain Warmup)
     const warmupLimit = this.calculateWarmupLimit(contacts);
     const sentToday = this.countEmailsSentToday(contacts);
 
@@ -234,7 +236,6 @@ export class CadenceEngine {
     let sentInThisRun = 0;
 
     for (const contact of contacts) {
-      // Verificar se estouraria o limite diário de aquecimento nesta execução
       if (!isDryRun && (sentToday + sentInThisRun) >= warmupLimit) {
         report.details.push({
           email: contact.email,
@@ -286,7 +287,7 @@ export class CadenceEngine {
       let template = this.getTemplateForStep(step, contact.empresa || 'sua empresa', destinatario);
       template = await this.aiAgentService.reviewAndPersonalize(template, contact.empresa, destinatario);
 
-      const nowIso = new Date().toISOString();
+      const nowLocal = this.getLocalTimestamp();
 
       if (isDryRun) {
         report.sentCount++;
@@ -309,7 +310,7 @@ export class CadenceEngine {
       });
 
       if (sendResult.success) {
-        await this.sheetsService.updateContactProgress(contact.rowIndex, 'ENVIADO', step, nowIso);
+        await this.sheetsService.updateContactProgress(contact.rowIndex, 'ENVIADO', step, nowLocal);
         report.sentCount++;
         sentInThisRun++;
         report.details.push({
