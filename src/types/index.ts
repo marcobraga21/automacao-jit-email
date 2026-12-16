@@ -11,9 +11,24 @@ export interface ContactRow {
   email03: string;
   email04: string;
   email05: string;
+  email06: string;
+  email07: string;
+  email08: string;
+  email09: string;
+  email10: string;
 }
 
-export type EmailStep = 'EMAIL 01' | 'EMAIL 02' | 'EMAIL 03' | 'EMAIL 04' | 'EMAIL 05';
+export type EmailStep =
+  | 'EMAIL 01'
+  | 'EMAIL 02'
+  | 'EMAIL 03'
+  | 'EMAIL 04'
+  | 'EMAIL 05'
+  | 'EMAIL 06'
+  | 'EMAIL 07'
+  | 'EMAIL 08'
+  | 'EMAIL 09'
+  | 'EMAIL 10';
 
 export interface EmailTemplateContent {
   subject: string;

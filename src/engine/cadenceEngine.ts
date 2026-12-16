@@ -7,6 +7,11 @@ import { getEmail02 } from '../templates/email02.js';
 import { getEmail03 } from '../templates/email03.js';
 import { getEmail04 } from '../templates/email04.js';
 import { getEmail05 } from '../templates/email05.js';
+import { getEmail06 } from '../templates/email06.js';
+import { getEmail07 } from '../templates/email07.js';
+import { getEmail08 } from '../templates/email08.js';
+import { getEmail09 } from '../templates/email09.js';
+import { getEmail10 } from '../templates/email10.js';
 
 export class CadenceEngine {
   private sheetsService: GoogleSheetsService;
@@ -70,7 +75,7 @@ export class CadenceEngine {
   private hasIntervalPassed(lastTimestampStr: string, minHours: number): boolean {
     if (!lastTimestampStr) return true;
 
-    // Se a string veio no formato antigo sem timezone (ex: "2026-12-15 12:00:21"), tratamos com o offset de Brasília
+    // Se a string veio no formato antigo sem timezone, tratamos com o offset de Brasília
     let parseStr = lastTimestampStr;
     if (!parseStr.includes('T') && !parseStr.includes('Z') && !parseStr.includes('+') && !parseStr.includes('-')) {
       parseStr = parseStr.replace(' ', 'T') + '-03:00';
@@ -85,10 +90,10 @@ export class CadenceEngine {
   }
 
   /**
-   * Determina qual a próxima etapa de e-mail para o contato com base nas colunas preenchidas.
+   * Determina qual a próxima etapa de e-mail para o contato com base nas colunas preenchidas (10 etapas).
    */
   private determineNextStep(contact: ContactRow): { step: EmailStep | null; isFinished: boolean } {
-    if (contact.email05) {
+    if (contact.email10) {
       return { step: null, isFinished: true };
     }
     if (!contact.email01) {
@@ -106,11 +111,26 @@ export class CadenceEngine {
     if (!contact.email05) {
       return { step: 'EMAIL 05', isFinished: false };
     }
+    if (!contact.email06) {
+      return { step: 'EMAIL 06', isFinished: false };
+    }
+    if (!contact.email07) {
+      return { step: 'EMAIL 07', isFinished: false };
+    }
+    if (!contact.email08) {
+      return { step: 'EMAIL 08', isFinished: false };
+    }
+    if (!contact.email09) {
+      return { step: 'EMAIL 09', isFinished: false };
+    }
+    if (!contact.email10) {
+      return { step: 'EMAIL 10', isFinished: false };
+    }
     return { step: null, isFinished: true };
   }
 
   /**
-   * Retorna o template correspondente à etapa.
+   * Retorna o template correspondente à etapa (10 etapas).
    */
   private getTemplateForStep(step: EmailStep, empresa: string, destinatario: string) {
     switch (step) {
@@ -124,6 +144,16 @@ export class CadenceEngine {
         return getEmail04(empresa, destinatario);
       case 'EMAIL 05':
         return getEmail05(empresa, destinatario);
+      case 'EMAIL 06':
+        return getEmail06(empresa, destinatario);
+      case 'EMAIL 07':
+        return getEmail07(empresa, destinatario);
+      case 'EMAIL 08':
+        return getEmail08(empresa, destinatario);
+      case 'EMAIL 09':
+        return getEmail09(empresa, destinatario);
+      case 'EMAIL 10':
+        return getEmail10(empresa, destinatario);
       default:
         throw new Error(`Etapa desconhecida: ${step}`);
     }
@@ -147,7 +177,7 @@ export class CadenceEngine {
 
     let earliestDate: Date | null = null;
     for (const c of contacts) {
-      const dates = [c.email01, c.email02, c.email03, c.email04, c.email05, c.dataHora];
+      const dates = [c.email01, c.email02, c.email03, c.email04, c.email05, c.email06, c.email07, c.email08, c.email09, c.email10, c.dataHora];
       for (const dStr of dates) {
         if (dStr) {
           const d = new Date(dStr);
@@ -184,7 +214,7 @@ export class CadenceEngine {
 
     let count = 0;
     for (const c of contacts) {
-      const dates = [c.email01, c.email02, c.email03, c.email04, c.email05];
+      const dates = [c.email01, c.email02, c.email03, c.email04, c.email05, c.email06, c.email07, c.email08, c.email09, c.email10];
       for (const dStr of dates) {
         if (dStr && dStr.startsWith(todayStr)) {
           count++;
@@ -201,7 +231,7 @@ export class CadenceEngine {
   async runCadenceCycle(): Promise<ExecutionReport> {
     const isDryRun = process.env.DRY_RUN === 'true';
     const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '2');
-    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '1', 10); // 1 por execução para evitar timeout em serverless
+    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '1', 10);
 
     const report: ExecutionReport = {
       timestamp: this.getLocalTimestamp(),
@@ -237,6 +267,11 @@ export class CadenceEngine {
             email03: '',
             email04: '',
             email05: '',
+            email06: '',
+            email07: '',
+            email08: '',
+            email09: '',
+            email10: '',
           },
         ];
       } else {
@@ -288,7 +323,7 @@ export class CadenceEngine {
         continue;
       }
 
-      const lastActivity = contact.dataHora || contact.email01 || contact.email02 || contact.email03 || contact.email04;
+      const lastActivity = contact.dataHora || contact.email10 || contact.email09 || contact.email08 || contact.email07 || contact.email06 || contact.email05 || contact.email04 || contact.email03 || contact.email02 || contact.email01;
       if (!this.hasIntervalPassed(lastActivity, minHours)) {
         report.details.push({
           email: contact.email,
@@ -301,25 +336,22 @@ export class CadenceEngine {
         continue;
       }
 
-      const destinatario = contact.nomeContato && contact.nomeContato.trim() !== ''
-        ? contact.nomeContato.trim()
-        : 'DEPARTAMENTO DE ENGENHARIA E NOVOS PROJETOS';
+      let template = this.getTemplateForStep(step, contact.empresa || 'sua empresa', contact.nomeContato || 'Prezado(a)');
 
-      let template = this.getTemplateForStep(step, contact.empresa || 'sua empresa', destinatario);
-      template = await this.aiAgentService.reviewAndPersonalize(template, contact.empresa, destinatario);
-
-      const nowLocal = this.getLocalTimestamp();
+      if (!isDryRun) {
+        template = await this.aiAgentService.reviewAndPersonalize(template, contact.empresa, contact.nomeContato || 'Prezado(a)');
+      }
 
       if (isDryRun) {
-        report.sentCount++;
-        sentInThisRun++;
         report.details.push({
           email: contact.email,
           empresa: contact.empresa,
           step,
           status: 'DRY_RUN',
-          reason: 'Simulação bem-sucedida.',
+          reason: 'Modo Dry Run ativado (simulação bem-sucedida).',
         });
+        report.sentCount++;
+        sentInThisRun++;
         continue;
       }
 
@@ -331,43 +363,29 @@ export class CadenceEngine {
       });
 
       if (sendResult.success) {
-        await this.sheetsService.updateContactProgress(contact.rowIndex, 'ENVIADO', step, nowLocal);
-        report.sentCount++;
-        sentInThisRun++;
+        await this.applyJitter();
+        await this.sheetsService.updateContactProgress(contact.rowIndex, `Enviado (${step})`, step, this.getLocalTimestamp());
         report.details.push({
           email: contact.email,
           empresa: contact.empresa,
           step,
           status: 'SENT',
-          reason: `Enviado com sucesso ID ${sendResult.messageId}`,
         });
-        await this.applyJitter();
+        report.sentCount++;
+        sentInThisRun++;
       } else {
-        const exceptionDecision = await this.aiAgentService.evaluateException({
-          empresa: contact.empresa,
-          email: contact.email,
-          error: sendResult.error || 'Erro desconhecido',
-        });
-        if (exceptionDecision.action === 'MARK_FAILED') {
-          await this.sheetsService.updateStatus(contact.rowIndex, 'NÃO ENVIADO');
-        }
-        report.failedCount++;
         report.details.push({
           email: contact.email,
           empresa: contact.empresa,
           step,
           status: 'FAILED',
-          reason: `Falha: ${sendResult.error} | IA: ${exceptionDecision.action}`,
+          reason: sendResult.error || 'Erro no envio SMTP',
         });
+        report.failedCount++;
       }
     }
 
-    report.aiSummary = await this.aiSummaryWithWarmup(report, warmupLimit, sentToday + sentInThisRun);
+    report.aiSummary = `Ciclo concluído: ${report.sentCount} enviados, ${report.failedCount} falhas, ${report.skippedCount} ignorados/aguardando intervalo.`;
     return report;
-  }
-
-  private async aiSummaryWithWarmup(report: ExecutionReport, warmupLimit: number, totalToday: number): Promise<string> {
-    const base = await this.aiAgentService.generateExecutionSummary(report);
-    return `${base} [Aquecimento de Domínio: ${totalToday}/${warmupLimit} e-mails enviados hoje].`;
   }
 }

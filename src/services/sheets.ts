@@ -1,5 +1,5 @@
 import { google } from 'googleapis';
-import { ContactRow } from '../types/index.js';
+import { ContactRow, EmailStep } from '../types/index.js';
 
 export class GoogleSheetsService {
   private auth: any = null;
@@ -34,11 +34,11 @@ export class GoogleSheetsService {
   }
 
   /**
-   * Lê todos os contatos da planilha.
+   * Lê todos os contatos da planilha (Colunas A até P).
    */
   async getContacts(): Promise<ContactRow[]> {
     const sheets = this.getSheetsClient();
-    const range = `${this.tabName}!A2:K1000`;
+    const range = `${this.tabName}!A2:P1000`;
 
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: this.spreadsheetId,
@@ -65,27 +65,37 @@ export class GoogleSheetsService {
         email03: row[8] || '',
         email04: row[9] || '',
         email05: row[10] || '',
+        email06: row[11] || '',
+        email07: row[12] || '',
+        email08: row[13] || '',
+        email09: row[14] || '',
+        email10: row[15] || '',
       };
     });
   }
 
   /**
-   * Atualiza o status e as colunas de data/hora de envio.
+   * Atualiza o status e as colunas de data/hora de envio (até 10 etapas).
    */
   async updateContactProgress(
     rowIndex: number,
     status: string,
-    stepColumn: 'EMAIL 01' | 'EMAIL 02' | 'EMAIL 03' | 'EMAIL 04' | 'EMAIL 05',
+    stepColumn: EmailStep,
     timestamp: string
   ): Promise<void> {
     const sheets = this.getSheetsClient();
 
-    const stepColMap: Record<string, string> = {
+    const stepColMap: Record<EmailStep, string> = {
       'EMAIL 01': 'G',
       'EMAIL 02': 'H',
       'EMAIL 03': 'I',
       'EMAIL 04': 'J',
       'EMAIL 05': 'K',
+      'EMAIL 06': 'L',
+      'EMAIL 07': 'M',
+      'EMAIL 08': 'N',
+      'EMAIL 09': 'O',
+      'EMAIL 10': 'P',
     };
 
     const targetColLetter = stepColMap[stepColumn];

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>E-mail 02 — Domingos Guerra Confiabilidade Industrial</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <style>
+    :root {
+      --primary: #13293D;
+      --accent: #D96B27;
+      --fg: #2B303A;
+      --fg-muted: #64748B;
+      --border: #E2E8F0;
+      --surface: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: #F8FAFC;
+      color: var(--fg);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 40px 16px;
+      line-height: 1.6;
+    }
+
+    .letterhead-container {
+      max-width: 794px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+      padding: 56px 64px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 1. Marca d'água principal (centralizada) */
+    .letterhead-container::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      height: 420px;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none"><path d="M20 70V35a15 15 0 0 1 15-15h35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M130 20h35a15 15 0 0 1 15 15v35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M180 130v35a15 15 0 0 1-15 15h-35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 180H35a15 15 0 0 1-15-15v-35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="135" cy="80" r="16" fill="%23D96B27"/></svg>');
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      opacity: 0.045;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 2. Marca d'água secundária (canto inferior direito) */
+    .watermark-corner {
+      position: absolute;
+      bottom: -30px;
+      right: -30px;
+      width: 180px;
+      height: 180px;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none"><path d="M20 70V35a15 15 0 0 1 15-15h35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M130 20h35a15 15 0 0 1 15 15v35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M180 130v35a15 15 0 0 1-15 15h-35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 180H35a15 15 0 0 1-15-15v-35" stroke="%2313293D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="135" cy="80" r="16" fill="%23D96B27"/></svg>');
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      opacity: 0.035;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top accent bar */
+    .letterhead-container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      z-index: 2;
+    }
+
+    .brand-header, .letter-body, .signature-section, .letter-footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 40px;
+    }
+
+    .brand-logo-img {
+      max-height: 110px;
+      width: auto;
+      display: block;
+    }
+
+    .doc-meta {
+      text-align: right;
+      font-size: 13px;
+      color: var(--fg-muted);
+    }
+
+    .doc-meta strong {
+      color: var(--primary);
+    }
+
+    .letter-body {
+      font-size: 15px;
+      color: var(--fg);
+      margin-bottom: 48px;
+    }
+
+    .letter-body p {
+      margin-bottom: 20px;
+    }
+
+    .cta-container {
+      text-align: center;
+      margin: 36px 0;
+    }
+
+    .cta-btn {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      padding: 14px 32px;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-family: 'Montserrat`, sans-serif;
+      display: inline-block;
+      box-shadow: 0 4px 10px rgba(217, 107, 39, 0.3);
+      transition: background 0.2s;
+    }
+
+    .cta-btn:hover {
+      background-color: #B8571F;
+    }
+
+    .signature-section {
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      padding-top: 24px;
+    }
+
+    .signature-name {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--primary);
+      margin: 0 0 4px 0;
+    }
+
+    .signature-title {
+      font-size: 14px;
+      color: var(--fg);
+      margin: 0 0 2px 0;
+    }
+
+    .signature-company {
+      font-size: 13px;
+      color: var(--fg-muted);
+      margin: 0;
+    }
+
+    .letter-footer {
+      margin-top: 64px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .letterhead-container { border: none; box-shadow: none; padding: 20px; }
+      .print-btn { display: none; }
+    }
+
+    .print-bar {
+      max-width: 794px;
+      margin: 0 auto 16px auto;
+      text-align: right;
+    }
+
+    .print-btn {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 20px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: background 0.2s;
+    }
+
+    .print-btn:hover {
+      background: #0A1B2A;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  </div>
+
+  <div class="letterhead-container">
+    <div class="watermark-corner"></div>
+
+    <div class="brand-header">
+      <div>
+        <img src="../IDENTIDADE/LOGOMARCA_OFICIAL_DOMINGOS_GUERRA.jpeg" alt="Domingos Guerra — Confiabilidade Industrial" class="brand-logo-img">
+      </div>
+      <div class="doc-meta">
+        <p style="margin: 0;">Assunto: <strong>Os pontos cegos térmicos e a segurança de ativos</strong></p>
+        <p style="margin: 4px 0 0 0;">Etapa: <strong>E-mail 02 de 10 (Fase 1)</strong></p>
+      </div>
+    </div>
+
+    <div class="letter-body">
+      <p>Olá, <strong>João Silva</strong>,</p>
+
+      <p>Espero que sua semana na <strong>Empresa Teste</strong> esteja sendo altamente produtiva.</p>
+
+      <p>Em nosso primeiro contato, apresentei nossa atuação em engenharia preditiva. Hoje, gostaria de focar em um desafio silencioso que compromete plantas industriais: os pontos cegos térmicos em painéis elétricos.</p>
+
+      <p>Conexões frouxas, desbalanceamento de fases e sobrecargas geram elevações de temperatura invisíveis a olho nu, evoluindo rapidamente para curtos-circuitos ou paradas não programadas em horários críticos.</p>
+
+      <p>Identificar essas anomalias antes que comprometam o processo produtivo é o que separa uma manutenção corretiva onerosa de uma gestão preditiva de alto desempenho.</p>
+
+      <div class="cta-container">
+        <a href="https://wa.me/5511999999999?text=Olá,%20gostaria%20de%20conversar%20sobre%20inspeção%20termográfica." target="_blank" class="cta-btn">
+          Conhecer Soluções Termográficas
+        </a>
+      </div>
+
+      <p>Vocês possuem rotinas estabelecidas para monitoramento térmico contínuo desses barramentos na <strong>Empresa Teste</strong>?</p>
+    </div>
+
+    <div class="signature-section">
+      <p class="signature-name">Domingos Drumond Guerra</p>
+      <p class="signature-title">Diretor Técnico</p>
+      <p class="signature-company"><strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
+      <p style="font-size: 12px; color: var(--fg-muted); margin: 4px 0 0 0;">domingos@infraredmanutencao.com.br</p>
+    </div>
+
+    <div class="letter-footer">
+      Domingos Guerra Confiabilidade Industrial &copy; 2026 — Engenharia Preditiva e Proteção de Ativos Críticos
+    </div>
+  </div>
+
+</body>
+</html>
