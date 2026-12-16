@@ -48,6 +48,9 @@ export default async function handler(req: any, res: any) {
 // Se executado diretamente via Node / tsx (ex: npm run dev ou dry-run)
 if (process.argv[1] && process.argv[1].endsWith('cron.ts')) {
   console.log('Executando cron via CLI...');
+  if (process.env.npm_lifecycle_event === 'dry-run' || process.argv.includes('--dry-run')) {
+    process.env.DRY_RUN = 'true';
+  }
   handler({}, {
     status: (code: number) => ({
       json: (data: any) => console.log(`[Status ${code}]`, JSON.stringify(data, null, 2))

@@ -1,36 +1,46 @@
 import { EmailTemplateContent } from '../types/index.js';
 
 export function getEmail03(empresa: string, destinatario: string): EmailTemplateContent {
-  const subject = `Casos de sucesso em automação e eficiência para a ${empresa}`;
+  const subject = `Casos de sucesso em confiabilidade industrial para a ${empresa}`;
 
   const bodyHtml = `
-<div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6; max-width: 600px; margin: 0 auto;">
+<div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #2B303A; line-height: 1.6; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+  <div style="border-bottom: 3px solid #D96B27; padding-bottom: 16px; margin-bottom: 24px;">
+    <h2 style="color: #13293D; margin: 0; font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Domingos Guerra — Confiabilidade Industrial</h2>
+    <p style="color: #D96B27; margin: 4px 0 0 0; font-size: 12px; font-weight: 600;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
+  </div>
+
   <p>Olá, <strong>${destinatario}</strong>,</p>
 
   <p>Imagino que a rotina na <strong>${empresa}</strong> esteja intensa, por isso serei bem direto.</p>
 
-  <p>Muitas lideranças técnicas com quem conversamos relatam o desafio de manter sistemas legados sincronizados sem impactar a operação diária. Desenvolvemos uma metodologia ágil que conecta planilhas, CRMs, e-mails e APIs em poucas semanas, sem necessidade de reescrever toda a sua infraestrutura.</p>
+  <p>Muitas lideranças técnicas com quem conversamos relatam o desafio de manter ativos críticos monitorados sem comprometer a segurança da equipe. Nossa atuação foca em entregar visibilidade em tempo real por meio de sensores de vibração, cabos especiais blindados e janelas JIT.</p>
 
   <p>Você teria disponibilidade para conversarmos na quarta-feira às 14h ou prefere outro horário?</p>
 
-  <p style="margin-top: 24px;">
-    Atenciosamente,<br>
-    <strong>Equipe de Parcerias e Inovação</strong>
-  </p>
+  <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; paddingTop: 16px;">
+    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Drumond Guerra</p>
+    <p style="margin: 2px 0; color: #2B303A; font-size: 13px;">Diretor Técnico | <strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
+    <p style="margin: 2px 0; color: #718096; font-size: 12px;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
+  </div>
 </div>
   `.trim();
 
   const bodyText = `
+DOMINGOS GUERRA — CONFIABILIDADE INDUSTRIAL
+Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos
+
 Olá, ${destinatario},
 
 Imagino que a rotina na ${empresa} esteja intensa, por isso serei bem direto.
 
-Muitas lideranças técnicas com quem conversamos relatam o desafio de manter sistemas legados sincronizados sem impactar a operação diária. Desenvolvemos uma metodologia ágil que conecta planilhas, CRMs, e-mails e APIs em poucas semanas, sem necessidade de reescrever toda a sua infraestrutura.
+Muitas lideranças técnicas com quem conversamos relatam o desafio de manter ativos críticos monitorados sem comprometer a segurança da equipe. Nossa atuação foca em entregar visibilidade em tempo real por meio de sensores de vibração, cabos especiais blindados e janelas JIT.
 
 Você teria disponibilidade para conversarmos na quarta-feira às 14h ou prefere outro horário?
 
 Atenciosamente,
-Equipe de Parcerias e Inovação
+Domingos Drumond Guerra
+Diretor Técnico | Domingos Guerra — Confiabilidade Industrial
   `.trim();
 
   return { subject, bodyHtml, bodyText };

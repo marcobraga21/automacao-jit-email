@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Documento Timbrado — Domingos Guerra Confiabilidade Industrial</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <style>
+    :root {
+      --primary: #13293D;
+      --accent: #D96B27;
+      --fg: #2B303A;
+      --fg-muted: #64748B;
+      --border: #E2E8F0;
+      --surface: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: #F8FAFC;
+      color: var(--fg);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 40px 16px;
+      line-height: 1.6;
+    }
+
+    .letterhead-container {
+      max-width: 794px; /* A4 width equivalent at 96 DPI */
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+      padding: 56px 64px;
+      position: relative;
+    }
+
+    /* Top accent bar */
+    .letterhead-container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 6px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    /* Header */
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 40px;
+    }
+
+    .brand-logo-img {
+      max-height: 110px;
+      width: auto;
+      display: block;
+    }
+
+    .doc-meta {
+      text-align: right;
+      font-size: 13px;
+      color: var(--fg-muted);
+    }
+
+    .doc-meta strong {
+      color: var(--primary);
+    }
+
+    /* Letter Body */
+    .letter-body {
+      font-size: 15px;
+      color: var(--fg);
+      margin-bottom: 48px;
+    }
+
+    .letter-body p {
+      margin-bottom: 20px;
+    }
+
+    .highlight-box {
+      background: #F8FAFC;
+      border-left: 4px solid var(--accent);
+      padding: 16px 20px;
+      margin: 24px 0;
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+      color: var(--primary);
+    }
+
+    /* Signature */
+    .signature-section {
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      padding-top: 24px;
+    }
+
+    .signature-name {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--primary);
+      margin: 0 0 4px 0;
+    }
+
+    .signature-title {
+      font-size: 14px;
+      color: var(--fg);
+      margin: 0 0 2px 0;
+    }
+
+    .signature-company {
+      font-size: 13px;
+      color: var(--fg-muted);
+      margin: 0;
+    }
+
+    /* Footer */
+    .letter-footer {
+      margin-top: 64px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+
+    /* Print styles */
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .letterhead-container { border: none; box-shadow: none; padding: 20px; }
+      .print-btn { display: none; }
+    }
+
+    .print-bar {
+      max-width: 794px;
+      margin: 0 auto 16px auto;
+      text-align: right;
+    }
+
+    .print-btn {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 10px 20px;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: background 0.2s;
+    }
+
+    .print-btn:hover {
+      background: #0A1B2A;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+  </div>
+
+  <div class="letterhead-container">
+    <!-- Cabeçalho Institucional Timbrado com a Logomarca Oficial -->
+    <div class="brand-header">
+      <div>
+        <img src="IDENTIDADE/LOGOMARCA_OFICIAL_DOMINGOS_GUERRA.jpeg" alt="Domingos Guerra — Confiabilidade Industrial" class="brand-logo-img">
+      </div>
+      <div class="doc-meta">
+        <p style="margin: 0;">Data: <strong>15 de Dezembro de 2026</strong></p>
+        <p style="margin: 4px 0 0 0;">Ref.: <strong>COM-2026/001</strong></p>
+      </div>
+    </div>
+
+    <!-- Corpo da Mensagem / Carta Comercial -->
+    <div class="letter-body">
+      <p>À<br>
+      <strong>Empresa Teste / Diretoria de Manutenção e Operações</strong><br>
+      A/C: <strong>João Silva</strong></p>
+
+      <p>Prezado João,</p>
+
+      <p>Espero que este documento o(a) encontre bem.</p>
+
+      <p>Estive analisando o posicionamento e o crescimento da <strong>Empresa Teste</strong> no mercado atual e notei grandes oportunidades para a otimização de disponibilidade operacional, prevenção de falhas e automação de fluxos críticos de manutenção.</p>
+
+      <div class="highlight-box">
+        <strong>Foco de Atuação:</strong> Nossa engenharia é especializada em soluções avançadas — como <strong>Janelas de Inspeção Termográfica (JIT)</strong>, análise de vibração para máquinas rotativas, cabos industriais especiais e sistemas de proteção de turbomáquinas — projetadas para eliminar paradas não programadas e elevar a segurança das equipes (Conformidade NR-10).
+      </div>
+
+      <p>Vocês teriam 15 minutos na próxima terça ou quinta-feira para uma breve conversa exploratória sobre como podemos agregar valor aos ativos da <code>Empresa Teste</code>?</p>
+
+      <p>Fico à disposição para agendarmos a demonstração técnica.</p>
+    </div>
+
+    <!-- Assinatura -->
+    <div class="signature-section">
+      <p class="signature-name">Domingos Drumond Guerra</p>
+      <p class="signature-title">Diretor Técnico</p>
+      <p class="signature-company"><strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
+      <p style="font-size: 12px; color: var(--fg-muted); margin: 4px 0 0 0;">contato@domingosguerraconfiabilidade.com.br</p>
+    </div>
+
+    <!-- Rodapé Timbrado -->
+    <div class="letter-footer">
+      Domingos Guerra Confiabilidade Industrial &copy; 2026 — Engenharia Preditiva e Proteção de Ativos Críticos
+    </div>
+  </div>
+
+</body>
+</html>

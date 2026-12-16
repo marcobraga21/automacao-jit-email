@@ -7,7 +7,8 @@
     "build": "tsc",
     "start": "node dist/api/cron.js",
     "dev": "tsx watch src/api/cron.ts",
-    "dry-run": "DRY_RUN=true tsx src/engine/cadenceEngine.ts"
+    "dry-run": "tsx src/api/cron.ts",
+    "test:smtp": "tsx src/test-smtp.ts"
   },
   "keywords": [
     "automation",
