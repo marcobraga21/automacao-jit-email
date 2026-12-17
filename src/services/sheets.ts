@@ -34,11 +34,11 @@ export class GoogleSheetsService {
   }
 
   /**
-   * Lê todos os contatos da planilha (Colunas A até P).
+   * Lê todos os contatos da planilha (Colunas A até Q).
    */
   async getContacts(): Promise<ContactRow[]> {
     const sheets = this.getSheetsClient();
-    const range = `${this.tabName}!A2:P1000`;
+    const range = `${this.tabName}!A2:Q1000`;
 
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: this.spreadsheetId,
@@ -70,18 +70,20 @@ export class GoogleSheetsService {
         email08: row[13] || '',
         email09: row[14] || '',
         email10: row[15] || '',
+        resultado: row[16] || '',
       };
     });
   }
 
   /**
-   * Atualiza o status e as colunas de data/hora de envio (até 10 etapas).
+   * Atualiza o status, a data da etapa (Colunas G a P) e a Coluna Q (Resultado).
    */
   async updateContactProgress(
     rowIndex: number,
     status: string,
     stepColumn: EmailStep,
-    timestamp: string
+    timestamp: string,
+    resultado: string = 'Entregue / Válido'
   ): Promise<void> {
     const sheets = this.getSheetsClient();
 
@@ -116,6 +118,10 @@ export class GoogleSheetsService {
         range: `${this.tabName}!${targetColLetter}${rowIndex}`,
         values: [[timestamp]],
       },
+      {
+        range: `${this.tabName}!Q${rowIndex}`,
+        values: [[resultado]],
+      },
     ];
 
     await sheets.spreadsheets.values.batchUpdate({
@@ -123,6 +129,21 @@ export class GoogleSheetsService {
       requestBody: {
         valueInputOption: 'USER_ENTERED',
         data: updates,
+      },
+    });
+  }
+
+  /**
+   * Atualiza apenas a Coluna Q (Resultado) ou Status em caso de falha.
+   */
+  async updateContactResultOnly(rowIndex: number, resultado: string): Promise<void> {
+    const sheets = this.getSheetsClient();
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: this.spreadsheetId,
+      range: `${this.tabName}!Q${rowIndex}`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: {
+        values: [[resultado]],
       },
     });
   }

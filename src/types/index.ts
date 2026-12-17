@@ -16,6 +16,7 @@ export interface ContactRow {
   email08: string;
   email09: string;
   email10: string;
+  resultado: string; // Coluna Q: Resultado do envio / Validação do e-mail
 }
 
 export type EmailStep =

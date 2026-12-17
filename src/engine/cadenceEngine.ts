@@ -272,6 +272,7 @@ export class CadenceEngine {
             email08: '',
             email09: '',
             email10: '',
+            resultado: '',
           },
         ];
       } else {
@@ -364,7 +365,13 @@ export class CadenceEngine {
 
       if (sendResult.success) {
         await this.applyJitter();
-        await this.sheetsService.updateContactProgress(contact.rowIndex, `Enviado (${step})`, step, this.getLocalTimestamp());
+        await this.sheetsService.updateContactProgress(
+          contact.rowIndex,
+          `Enviado (${step})`,
+          step,
+          this.getLocalTimestamp(),
+          'Entregue / Válido'
+        );
         report.details.push({
           email: contact.email,
           empresa: contact.empresa,
@@ -374,6 +381,22 @@ export class CadenceEngine {
         report.sentCount++;
         sentInThisRun++;
       } else {
+        const errLower = (sendResult.error || '').toLowerCase();
+        let resultadoFalha = `Erro no Envio: ${sendResult.error || 'Desconhecido'}`;
+        if (
+          errLower.includes('550') ||
+          errLower.includes('5.1.1') ||
+          errLower.includes('does not exist') ||
+          errLower.includes('user unknown') ||
+          errLower.includes('invalid') ||
+          errLower.includes('reject') ||
+          errLower.includes('mailbox')
+        ) {
+          resultadoFalha = 'E-mail Inválido / Hard Bounce';
+        }
+
+        await this.sheetsService.updateContactResultOnly(contact.rowIndex, resultadoFalha);
+
         report.details.push({
           email: contact.email,
           empresa: contact.empresa,
