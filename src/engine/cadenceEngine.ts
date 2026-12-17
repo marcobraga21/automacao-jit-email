@@ -250,6 +250,16 @@ export class CadenceEngine {
 
     let contacts: ContactRow[] = [];
     try {
+      if (!isDryRun) {
+        try {
+          const removedCount = await this.sheetsService.removeInvalidRows();
+          if (removedCount > 0) {
+            console.log(`[Limpeza Automática] Removidas ${removedCount} linhas com e-mails inválidos/hard bounces da planilha.`);
+          }
+        } catch (cleanupErr) {
+          console.error('Erro na limpeza automática de linhas inválidas:', cleanupErr);
+        }
+      }
       contacts = await this.sheetsService.getContacts();
     } catch (err: any) {
       if (isDryRun) {

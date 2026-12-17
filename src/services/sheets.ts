@@ -148,6 +148,53 @@ export class GoogleSheetsService {
     });
   }
 
+  /**
+   * Remove fisicamente da planilha as linhas que contêm erros ou hard bounces na coluna Q (Resultado).
+   * Executa de baixo para cima para preservar a integridade dos índices das linhas.
+   */
+  async removeInvalidRows(): Promise<number> {
+    const contacts = await this.getContacts();
+    const invalidRows = contacts.filter(c => {
+      const res = (c.resultado || '').toLowerCase();
+      return res.includes('inválido') || res.includes('hard bounce') || res.includes('erro no envio');
+    });
+
+    if (invalidRows.length === 0) {
+      return 0;
+    }
+
+    const sheets = this.getSheetsClient();
+    const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
+    const sheet = spreadsheet.data.sheets?.find(s => s.properties?.title === this.tabName);
+    const sheetId = sheet?.properties?.sheetId;
+
+    if (sheetId === undefined) {
+      throw new Error(`Não foi possível localizar o ID numérico da aba "${this.tabName}" no Google Sheets.`);
+    }
+
+    const sortedRows = invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
+
+    const requests = sortedRows.map(row => ({
+      deleteDimension: {
+        range: {
+          sheetId: sheetId,
+          dimension: 'ROWS',
+          startIndex: row.rowIndex - 1,
+          endIndex: row.rowIndex,
+        }
+      }
+    }));
+
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: this.spreadsheetId,
+      requestBody: {
+        requests,
+      },
+    });
+
+    return sortedRows.length;
+  }
+
   async updateStatus(rowIndex: number, status: string): Promise<void> {
     const sheets = this.getSheetsClient();
     await sheets.spreadsheets.values.update({
