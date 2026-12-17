@@ -1,7 +1,7 @@
-from PIL import Image, ImageOps
+from PIL import Image
 import os
 
-def update_card_perfect_level():
+def update_card_no_overlap():
     pristine_path = "C:/Users/marco/OneDrive/Desktop/SEPARAR CONTATOS USINAS/Criativos_Domingos_Guerra/01_Banner_NR10_Vertical.jpg"
     card_path = "CARDS_REFERENCIAS/01_Banner_NR10_Vertical.jpg"
 
@@ -26,7 +26,7 @@ def update_card_perfect_level():
             new_inf_data.append(item)
     inf_logo.putdata(new_inf_data)
 
-    # Manter tamanho excelente de 64px
+    # Tamanho mantido de 64px
     target_h = 64
 
     w_jit, h_jit = jit_logo.size
@@ -35,21 +35,17 @@ def update_card_perfect_level():
     w_inf, h_inf = inf_logo.size
     inf_logo = inf_logo.resize((int(w_inf * (target_h / h_inf)), target_h), Image.Resampling.LANCZOS)
 
-    # Nivelamento horizontal exato com o bloco "ATUALIZAÇÃO NORMATIVA" (y = 135)
-    y_pos = 135
+    # Baixar para y = 155 para garantir zero sobreposição com o logo superior Domingos Guerra
+    y_pos = 155
 
-    # JIT à esquerda (x = 40)
     jit_x = 40
-
-    # Infrared à direita (x = card.width - inf_logo.width - 40)
     inf_x = card.width - inf_logo.width - 40
 
-    # Colar logos no card
     card.paste(jit_logo, (jit_x, y_pos), jit_logo)
     card.paste(inf_logo, (inf_x, y_pos + 4), inf_logo)
 
     output_rgb = card.convert("RGB")
     output_rgb.save(card_path, "JPEG", quality=95)
-    print(f"Card ajustado com nível horizontal exato em y={y_pos}: {card_path}")
+    print(f"Card ajustado com logos em y={y_pos} (sem sobreposição): {card_path}")
 
-update_card_perfect_level()
+update_card_no_overlap()
