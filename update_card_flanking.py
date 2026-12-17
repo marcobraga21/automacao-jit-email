@@ -1,7 +1,7 @@
 from PIL import Image, ImageOps
 import os
 
-def update_card_flanking_even_larger():
+def update_card_perfect_level():
     pristine_path = "C:/Users/marco/OneDrive/Desktop/SEPARAR CONTATOS USINAS/Criativos_Domingos_Guerra/01_Banner_NR10_Vertical.jpg"
     card_path = "CARDS_REFERENCIAS/01_Banner_NR10_Vertical.jpg"
 
@@ -26,7 +26,7 @@ def update_card_flanking_even_larger():
             new_inf_data.append(item)
     inf_logo.putdata(new_inf_data)
 
-    # Aumentar ainda mais o tamanho para forte destaque (altura alvo: ~64px)
+    # Manter tamanho excelente de 64px
     target_h = 64
 
     w_jit, h_jit = jit_logo.size
@@ -35,8 +35,8 @@ def update_card_flanking_even_larger():
     w_inf, h_inf = inf_logo.size
     inf_logo = inf_logo.resize((int(w_inf * (target_h / h_inf)), target_h), Image.Resampling.LANCZOS)
 
-    # Alinhamento vertical exato com o centro do bloco "ATUALIZAÇÃO NORMATIVA" (y = ~122 para logo de 64px)
-    y_pos = 120
+    # Nivelamento horizontal exato com o bloco "ATUALIZAÇÃO NORMATIVA" (y = 135)
+    y_pos = 135
 
     # JIT à esquerda (x = 40)
     jit_x = 40
@@ -50,6 +50,6 @@ def update_card_flanking_even_larger():
 
     output_rgb = card.convert("RGB")
     output_rgb.save(card_path, "JPEG", quality=95)
-    print(f"Card ajustado com logos de 64px alinhadas perfeitamente em y={y_pos}: {card_path}")
+    print(f"Card ajustado com nível horizontal exato em y={y_pos}: {card_path}")
 
-update_card_flanking_even_larger()
+update_card_perfect_level()
