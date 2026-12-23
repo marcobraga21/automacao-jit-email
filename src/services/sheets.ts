@@ -23,17 +23,15 @@ export class GoogleSheetsService {
     try {
       const keyObj = crypto.createPrivateKey({ key, format: 'pem' });
       key = keyObj.export({ format: 'pem', type: 'pkcs8' }).toString();
-      console.log('Chave privada convertida com sucesso para PKCS#8 (OpenSSL 3 compatível).');
     } catch (err: any) {
-      console.warn('Aviso na conversão PKCS#8:', err.message);
+      // fallback
     }
-
     return key;
   }
 
   constructor() {
     this.spreadsheetId = process.env.GOOGLE_SHEET_ID || '';
-    this.tabName = process.env.GOOGLE_SHEET_TAB_NAME || 'Página1';
+    this.tabName = (process.env.GOOGLE_SHEET_TAB_NAME || 'Página 1').replace(/^['"]+|['"]+$/g, '').trim();
 
     let loadedFromFile = false;
     try {
@@ -52,7 +50,6 @@ export class GoogleSheetsService {
                 scopes: ['https://www.googleapis.com/auth/spreadsheets'],
               });
               loadedFromFile = true;
-              console.log(`SUCESSO: Google Sheets autenticado automaticamente pelo arquivo JSON: ${file}`);
               break;
             }
           } catch (err) {}
@@ -60,7 +57,6 @@ export class GoogleSheetsService {
       }
     } catch (err) {}
 
-    // Se não achou na varredura, tenta caminhos específicos
     if (!loadedFromFile) {
       const possibleKeyFiles = [
         path.join(process.cwd(), 'service-account.json'),
@@ -86,7 +82,6 @@ export class GoogleSheetsService {
       }
     }
 
-    // 2. Se não carregou por arquivo, tenta via Variáveis de Ambiente
     if (!loadedFromFile) {
       const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || '';
       const privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
@@ -104,14 +99,26 @@ export class GoogleSheetsService {
 
   private getSheetsClient() {
     if (!this.auth || !this.spreadsheetId) {
-      throw new Error('Credenciais do Google Sheets incompletas nas variáveis de ambiente ou arquivo service-account.json ausente.');
+      throw new Error('Credenciais do Google Sheets incompletas.');
     }
     return google.sheets({ version: 'v4', auth: this.auth });
   }
 
-  private getSafeTab(): string {
-    const cleanTab = this.tabName.replace(/^['"]|['"]$/g, '');
-    return `'${cleanTab.replace(/'/g, "\\'")}'`;
+  private async getActiveTabName(): Promise<string> {
+    try {
+      const sheets = this.getSheetsClient();
+      const res = await sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
+      const firstSheet = res.data.sheets?.[0]?.properties?.title;
+      if (firstSheet) {
+        return firstSheet;
+      }
+    } catch (e) {}
+    return this.tabName || 'Página 1';
+  }
+
+  private formatRange(sheetName: string, a1Notation: string): string {
+    const clean = sheetName.replace(/^['"]+|['"]+$/g, '').trim();
+    return `'${clean}'!${a1Notation}`;
   }
 
   /**
@@ -119,7 +126,8 @@ export class GoogleSheetsService {
    */
   async getContacts(): Promise<ContactRow[]> {
     const sheets = this.getSheetsClient();
-    const range = `${this.getSafeTab()}!A2:Q1000`;
+    const tab = await this.getActiveTabName();
+    const range = this.formatRange(tab, 'A2:Q1000');
 
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: this.spreadsheetId,
@@ -167,7 +175,7 @@ export class GoogleSheetsService {
     resultado: string = 'Entregue / Válido'
   ): Promise<void> {
     const sheets = this.getSheetsClient();
-    const safeTab = this.getSafeTab();
+    const tab = await this.getActiveTabName();
 
     const stepColMap: Record<EmailStep, string> = {
       'EMAIL 01': 'G',
@@ -189,19 +197,19 @@ export class GoogleSheetsService {
 
     const updates = [
       {
-        range: `${safeTab}!A${rowIndex}`,
+        range: this.formatRange(tab, `A${rowIndex}`),
         values: [[timestamp]],
       },
       {
-        range: `${safeTab}!F${rowIndex}`,
+        range: this.formatRange(tab, `F${rowIndex}`),
         values: [[status]],
       },
       {
-        range: `${safeTab}!${targetColLetter}${rowIndex}`,
+        range: this.formatRange(tab, `${targetColLetter}${rowIndex}`),
         values: [[timestamp]],
       },
       {
-        range: `${safeTab}!Q${rowIndex}`,
+        range: this.formatRange(tab, `Q${rowIndex}`),
         values: [[resultado]],
       },
     ];
@@ -220,10 +228,10 @@ export class GoogleSheetsService {
    */
   async updateContactResultOnly(rowIndex: number, resultado: string): Promise<void> {
     const sheets = this.getSheetsClient();
-    const safeTab = this.getSafeTab();
+    const tab = await this.getActiveTabName();
     await sheets.spreadsheets.values.update({
       spreadsheetId: this.spreadsheetId,
-      range: `${safeTab}!Q${rowIndex}`,
+      range: this.formatRange(tab, `Q${rowIndex}`),
       valueInputOption: 'USER_ENTERED',
       requestBody: {
         values: [[resultado]],
@@ -246,13 +254,14 @@ export class GoogleSheetsService {
     }
 
     const sheets = this.getSheetsClient();
+    const tab = await this.getActiveTabName();
     const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
-    const cleanTab = this.tabName.replace(/^['"]|['"]$/g, '');
+    const cleanTab = tab.replace(/^['"]+|['"]+$/g, '').trim();
     const sheet = spreadsheet.data.sheets?.find(s => s.properties?.title === cleanTab);
     const sheetId = sheet?.properties?.sheetId;
 
     if (sheetId === undefined) {
-      throw new Error(`Não foi possível localizar o ID numérico da aba "${this.tabName}" no Google Sheets.`);
+      throw new Error(`Não foi possível localizar o ID numérico da aba "${tab}" no Google Sheets.`);
     }
 
     const sortedRows = invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
