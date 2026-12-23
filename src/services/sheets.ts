@@ -15,11 +15,15 @@ export class GoogleSheetsService {
     // 1. Tentar carregar via arquivo JSON local (service-account.json ou credentials.json) se existir na raiz
     const possibleKeyFiles = [
       path.join(process.cwd(), 'service-account.json'),
-      path.join(process.cwd(), 'credentials.json'),
+      path.join(process.cwd(), 'public_html', 'service-account.json'),
+      '/home/u409326264/domains/domingosguerra.com.br/public_html/service-account.json',
+      '/home/u409326264/public_html/service-account.json',
+      path.resolve(process.cwd(), '../service-account.json'),
     ];
 
     let loadedFromFile = false;
     for (const filePath of possibleKeyFiles) {
+      console.log(`Verificando arquivo de credenciais em: ${filePath}`);
       if (fs.existsSync(filePath)) {
         try {
           const fileContent = fs.readFileSync(filePath, 'utf8');
@@ -30,7 +34,7 @@ export class GoogleSheetsService {
             scopes: ['https://www.googleapis.com/auth/spreadsheets'],
           });
           loadedFromFile = true;
-          console.log(`Google Sheets autenticado via arquivo local: ${path.basename(filePath)}`);
+          console.log(`SUCESSO: Google Sheets autenticado via arquivo local: ${filePath}`);
           break;
         } catch (e) {
           console.error(`Erro ao carregar arquivo de credenciais ${filePath}:`, e);
