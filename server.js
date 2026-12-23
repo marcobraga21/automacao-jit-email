@@ -1,6 +1,8 @@
 import http from 'http';
 import dotenv from 'dotenv';
-import handler from './app/api/cron.js';
+import cronModule from './app/api/cron.js';
+
+const handler = typeof cronModule.default === 'function' ? cronModule.default : cronModule;
 
 dotenv.config();
 
