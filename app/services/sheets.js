@@ -1,7 +1,12 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GoogleSheetsService = void 0;
 const googleapis_1 = require("googleapis");
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 class GoogleSheetsService {
     auth = null;
     spreadsheetId;
@@ -9,29 +14,57 @@ class GoogleSheetsService {
     constructor() {
         this.spreadsheetId = process.env.GOOGLE_SHEET_ID || '';
         this.tabName = process.env.GOOGLE_SHEET_TAB_NAME || 'Página1';
-        const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || '';
-        let privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
-        if (privateKey) {
-            privateKey = privateKey.trim();
-            if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
-                privateKey = privateKey.slice(1, -1);
+        // 1. Tentar carregar via arquivo JSON local (service-account.json ou credentials.json) se existir na raiz
+        const possibleKeyFiles = [
+            path_1.default.join(process.cwd(), 'service-account.json'),
+            path_1.default.join(process.cwd(), 'credentials.json'),
+        ];
+        let loadedFromFile = false;
+        for (const filePath of possibleKeyFiles) {
+            if (fs_1.default.existsSync(filePath)) {
+                try {
+                    const fileContent = fs_1.default.readFileSync(filePath, 'utf8');
+                    const credentials = JSON.parse(fileContent);
+                    this.auth = new googleapis_1.google.auth.JWT({
+                        email: credentials.client_email,
+                        key: credentials.private_key,
+                        scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+                    });
+                    loadedFromFile = true;
+                    console.log(`Google Sheets autenticado via arquivo local: ${path_1.default.basename(filePath)}`);
+                    break;
+                }
+                catch (e) {
+                    console.error(`Erro ao carregar arquivo de credenciais ${filePath}:`, e);
+                }
             }
-            if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
-                privateKey = privateKey.slice(1, -1);
-            }
-            privateKey = privateKey.replace(/\\n/g, '\n').replace(/\r\n/g, '\n');
         }
-        if (this.spreadsheetId && clientEmail && privateKey) {
-            this.auth = new googleapis_1.google.auth.JWT({
-                email: clientEmail,
-                key: privateKey,
-                scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-            });
+        // 2. Se não carregou por arquivo, tenta via Variáveis de Ambiente
+        if (!loadedFromFile) {
+            const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || '';
+            let privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
+            if (privateKey) {
+                privateKey = privateKey.trim();
+                if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
+                    privateKey = privateKey.slice(1, -1);
+                }
+                if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
+                    privateKey = privateKey.slice(1, -1);
+                }
+                privateKey = privateKey.replace(/\\n/g, '\n').replace(/\r\n/g, '\n');
+            }
+            if (this.spreadsheetId && clientEmail && privateKey) {
+                this.auth = new googleapis_1.google.auth.JWT({
+                    email: clientEmail,
+                    key: privateKey,
+                    scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+                });
+            }
         }
     }
     getSheetsClient() {
         if (!this.auth || !this.spreadsheetId) {
-            throw new Error('Credenciais do Google Sheets incompletas nas variáveis de ambiente. Configure GOOGLE_SHEET_ID, GOOGLE_CLIENT_EMAIL e GOOGLE_PRIVATE_KEY.');
+            throw new Error('Credenciais do Google Sheets incompletas nas variáveis de ambiente ou arquivo service-account.json ausente. Configure GOOGLE_SHEET_ID, GOOGLE_CLIENT_EMAIL e GOOGLE_PRIVATE_KEY ou envie o JSON.');
         }
         return googleapis_1.google.sheets({ version: 'v4', auth: this.auth });
     }
@@ -76,113 +109,73 @@ class GoogleSheetsService {
     /**
      * Atualiza o status, a data da etapa (Colunas G a P) e a Coluna Q (Resultado).
      */
-    async updateContactProgress(rowIndex, status, stepColumn, timestamp, resultado = 'Entregue / Válido') {
+    async updateContactStep(rowIndex, stepColumn, timestamp, resultado) {
         const sheets = this.getSheetsClient();
-        const stepColMap = {
-            'EMAIL 01': 'G',
-            'EMAIL 02': 'H',
-            'EMAIL 03': 'I',
-            'EMAIL 04': 'J',
-            'EMAIL 05': 'K',
-            'EMAIL 06': 'L',
-            'EMAIL 07': 'M',
-            'EMAIL 08': 'N',
-            'EMAIL 09': 'O',
-            'EMAIL 10': 'P',
-        };
-        const targetColLetter = stepColMap[stepColumn];
-        if (!targetColLetter) {
-            throw new Error(`Etapa de e-mail inválida: ${stepColumn}`);
-        }
-        const updates = [
-            {
-                range: `${this.tabName}!A${rowIndex}`,
-                values: [[timestamp]],
-            },
-            {
-                range: `${this.tabName}!F${rowIndex}`,
-                values: [[status]],
-            },
-            {
-                range: `${this.tabName}!${targetColLetter}${rowIndex}`,
-                values: [[timestamp]],
-            },
-            {
-                range: `${this.tabName}!Q${rowIndex}`,
-                values: [[resultado]],
-            },
-        ];
-        await sheets.spreadsheets.values.batchUpdate({
-            spreadsheetId: this.spreadsheetId,
-            requestBody: {
-                valueInputOption: 'USER_ENTERED',
-                data: updates,
-            },
-        });
-    }
-    /**
-     * Atualiza apenas a Coluna Q (Resultado) ou Status em caso de falha.
-     */
-    async updateContactResultOnly(rowIndex, resultado) {
-        const sheets = this.getSheetsClient();
+        const range = `${this.tabName}!${stepColumn}${rowIndex}`;
         await sheets.spreadsheets.values.update({
             spreadsheetId: this.spreadsheetId,
-            range: `${this.tabName}!Q${rowIndex}`,
+            range,
             valueInputOption: 'USER_ENTERED',
             requestBody: {
-                values: [[resultado]],
+                values: [[timestamp]],
             },
         });
+        if (resultado !== undefined) {
+            const resultRange = `${this.tabName}!Q${rowIndex}`;
+            await sheets.spreadsheets.values.update({
+                spreadsheetId: this.spreadsheetId,
+                range: resultRange,
+                valueInputOption: 'USER_ENTERED',
+                requestBody: {
+                    values: [[resultado]],
+                },
+            });
+        }
     }
     /**
-     * Remove fisicamente da planilha as linhas que contêm erros ou hard bounces na coluna Q (Resultado).
-     * Executa de baixo para cima para preservar a integridade dos índices das linhas.
+     * Remove fisicamente as linhas cujos e-mails retornaram erro/hard bounce (coluna Q).
      */
-    async removeInvalidRows() {
+    async removeInvalidRows(errorKeywords = ['inválido', 'hard bounce', 'não existe', 'rejeitado', 'blocked']) {
         const contacts = await this.getContacts();
-        const invalidRows = contacts.filter(c => {
-            const res = (c.resultado || '').toLowerCase();
-            return res.includes('inválido') || res.includes('hard bounce') || res.includes('erro no envio');
+        const sheets = this.getSheetsClient();
+        const response = await sheets.spreadsheets.get({
+            spreadsheetId: this.spreadsheetId,
+        });
+        const sheet = response.data.sheets?.find((s) => s.properties?.title === this.tabName);
+        const sheetId = sheet?.properties?.sheetId;
+        if (sheetId === undefined) {
+            throw new Error(`Aba "${this.tabName}" não encontrada na planilha.`);
+        }
+        const invalidRows = contacts.filter(contact => {
+            if (!contact.resultado)
+                return false;
+            const resLower = contact.resultado.toLowerCase();
+            return errorKeywords.some(kw => resLower.includes(kw));
         });
         if (invalidRows.length === 0) {
             return 0;
         }
-        const sheets = this.getSheetsClient();
-        const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
-        const sheet = spreadsheet.data.sheets?.find(s => s.properties?.title === this.tabName);
-        const sheetId = sheet?.properties?.sheetId;
-        if (sheetId === undefined) {
-            throw new Error(`Não foi possível localizar o ID numérico da aba "${this.tabName}" no Google Sheets.`);
-        }
-        const sortedRows = invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
-        const requests = sortedRows.map(row => ({
-            deleteDimension: {
-                range: {
-                    sheetId: sheetId,
-                    dimension: 'ROWS',
-                    startIndex: row.rowIndex - 1,
-                    endIndex: row.rowIndex,
-                }
-            }
-        }));
+        invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
+        const requests = invalidRows.map(contact => {
+            const zeroBasedIndex = contact.rowIndex - 1;
+            return {
+                deleteDimension: {
+                    range: {
+                        sheetId: sheetId,
+                        dimension: 'ROWS',
+                        startIndex: zeroBasedIndex,
+                        endIndex: zeroBasedIndex + 1,
+                    },
+                },
+            };
+        });
         await sheets.spreadsheets.batchUpdate({
             spreadsheetId: this.spreadsheetId,
             requestBody: {
                 requests,
             },
         });
-        return sortedRows.length;
-    }
-    async updateStatus(rowIndex, status) {
-        const sheets = this.getSheetsClient();
-        await sheets.spreadsheets.values.update({
-            spreadsheetId: this.spreadsheetId,
-            range: `${this.tabName}!F${rowIndex}`,
-            valueInputOption: 'USER_ENTERED',
-            requestBody: {
-                values: [[status]],
-            },
-        });
+        return invalidRows.length;
     }
 }
 exports.GoogleSheetsService = GoogleSheetsService;
