@@ -1,12 +1,35 @@
 import { google } from 'googleapis';
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { ContactRow, EmailStep } from '../types/index.js';
 
 export class GoogleSheetsService {
   private auth: any = null;
   private spreadsheetId: string;
   private tabName: string;
+
+  private sanitizePrivateKey(rawKey: string): string {
+    let key = rawKey.trim();
+    if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+      key = key.slice(1, -1).trim();
+    }
+    key = key
+      .replace(/\\\\n/g, '\n')
+      .replace(/\\n/g, '\n')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n');
+
+    try {
+      const keyObj = crypto.createPrivateKey({ key, format: 'pem' });
+      key = keyObj.export({ format: 'pem', type: 'pkcs8' }).toString();
+      console.log('Chave privada convertida com sucesso para PKCS#8 (OpenSSL 3 compatível).');
+    } catch (err: any) {
+      console.warn('Aviso na conversão PKCS#8:', err.message);
+    }
+
+    return key;
+  }
 
   constructor() {
     this.spreadsheetId = process.env.GOOGLE_SHEET_ID || '';
@@ -22,7 +45,6 @@ export class GoogleSheetsService {
     let loadedFromFile = false;
     try {
       const currentDirFiles = fs.readdirSync(process.cwd());
-      console.log('Arquivos encontrados no diretório atual:', currentDirFiles);
       for (const file of currentDirFiles) {
         if (file.endsWith('.json')) {
           const fullPath = path.join(process.cwd(), file);
@@ -30,9 +52,10 @@ export class GoogleSheetsService {
             const content = fs.readFileSync(fullPath, 'utf8');
             if (content.includes('private_key') && content.includes('client_email')) {
               const credentials = JSON.parse(content);
+              const sanitizedKey = this.sanitizePrivateKey(credentials.private_key);
               this.auth = new google.auth.JWT({
                 email: credentials.client_email,
-                key: credentials.private_key,
+                key: sanitizedKey,
                 scopes: ['https://www.googleapis.com/auth/spreadsheets'],
               });
               loadedFromFile = true;
@@ -61,9 +84,10 @@ export class GoogleSheetsService {
           try {
             const fileContent = fs.readFileSync(filePath, 'utf8');
             const credentials = JSON.parse(fileContent);
+            const sanitizedKey = this.sanitizePrivateKey(credentials.private_key);
             this.auth = new google.auth.JWT({
               email: credentials.client_email,
-              key: credentials.private_key,
+              key: sanitizedKey,
               scopes: ['https://www.googleapis.com/auth/spreadsheets'],
             });
             loadedFromFile = true;
@@ -77,26 +101,13 @@ export class GoogleSheetsService {
     // 2. Se não carregou por arquivo, tenta via Variáveis de Ambiente
     if (!loadedFromFile) {
       const clientEmail = process.env.GOOGLE_CLIENT_EMAIL || '';
-      let privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
-
-      if (privateKey) {
-        privateKey = privateKey.trim();
-        if ((privateKey.startsWith('"') && privateKey.endsWith('"')) || (privateKey.startsWith("'") && privateKey.endsWith("'"))) {
-          privateKey = privateKey.slice(1, -1).trim();
-        }
-        privateKey = privateKey
-          .replace(/\\\\n/g, '\n')
-          .replace(/\\n/g, '\n')
-          .replace(/\r\n/g, '\n')
-          .replace(/\r/g, '\n');
-
-        console.log(`Private key carregada via env. Tamanho: ${privateKey.length}, Header válido: ${privateKey.includes('-----BEGIN PRIVATE KEY-----')}`);
-      }
+      const privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
 
       if (this.spreadsheetId && clientEmail && privateKey) {
+        const sanitizedKey = this.sanitizePrivateKey(privateKey);
         this.auth = new google.auth.JWT({
           email: clientEmail,
-          key: privateKey,
+          key: sanitizedKey,
           scopes: ['https://www.googleapis.com/auth/spreadsheets'],
         });
       }
