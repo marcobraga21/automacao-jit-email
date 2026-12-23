@@ -1,7 +1,8 @@
+import http from 'http';
 import { CadenceEngine } from '../engine/cadenceEngine.js';
 
 /**
- * Endpoint de Cron universal (compatível com Vercel Serverless Function / Netlify Scheduled Function / Execução Manual via CLI).
+ * Endpoint de Cron universal (compatível com Vercel Serverless Function / Netlify Scheduled Function / Execução Manual via CLI / Hostinger Node.js).
  */
 export default async function handler(req: any, res: any) {
   try {
@@ -45,15 +46,61 @@ export default async function handler(req: any, res: any) {
   }
 }
 
-// Se executado diretamente via Node / tsx (ex: npm run dev ou dry-run)
-if (process.argv[1] && process.argv[1].endsWith('cron.ts')) {
-  console.log('Executando cron via CLI...');
-  if (process.env.npm_lifecycle_event === 'dry-run' || process.argv.includes('--dry-run')) {
-    process.env.DRY_RUN = 'true';
-  }
-  handler({}, {
-    status: (code: number) => ({
-      json: (data: any) => console.log(`[Status ${code}]`, JSON.stringify(data, null, 2))
-    })
+// Se executado como aplicação principal (ex: Hostinger Node.js daemon ou npm start)
+if (process.env.PORT || process.argv[1]?.endsWith('cron.js') || process.argv[1]?.endsWith('cron.ts')) {
+  const PORT = process.env.PORT || 3000;
+
+  const server = http.createServer(async (req, res) => {
+    const url = req.url || '';
+    const parsedUrl = new URL(url, `http://${req.headers.host || 'localhost'}`);
+    const pathname = parsedUrl.pathname;
+
+    const query: Record<string, string> = {};
+    parsedUrl.searchParams.forEach((value, key) => {
+      query[key] = value;
+    });
+
+    const customReq = {
+      headers: req.headers,
+      query,
+      method: req.method,
+      url: req.url,
+    };
+
+    const customRes = {
+      status: (code: number) => ({
+        json: (data: any) => {
+          res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify(data));
+        },
+        send: (body: string) => {
+          res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end(body);
+        }
+      })
+    };
+
+    if (pathname === '/api/cron' || pathname === '/cron') {
+      try {
+        await handler(customReq, customRes);
+      } catch (err: any) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, error: err.message || 'Internal Server Error' }));
+      }
+    } else {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        status: 'online',
+        service: 'JIT Automation Engine — Domingos Guerra',
+        endpoints: {
+          cron: '/api/cron?secret=YOUR_CRON_SECRET'
+        },
+        timestamp: new Date().toISOString()
+      }));
+    }
+  });
+
+  server.listen(Number(PORT), '0.0.0.0', () => {
+    console.log(`JIT Automation HTTP Server running on port ${PORT}`);
   });
 }
