@@ -2,10 +2,10 @@
   "name": "automacao-jit-email",
   "version": "1.0.0",
   "description": "Sistema de automação sequencial de e-mails via Google Sheets, Cron, Nodemailer e Agente de IA para Vercel/Netlify",
-  "main": "dist/server.js",
+  "main": "app/api/cron.js",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node app/api/cron.js",
     "dev": "tsx watch src/server.ts",
     "dry-run": "tsx src/api/cron.ts",
     "test:smtp": "tsx src/test-smtp.ts"
