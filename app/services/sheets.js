@@ -45,13 +45,15 @@ class GoogleSheetsService {
             let privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
             if (privateKey) {
                 privateKey = privateKey.trim();
-                if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
-                    privateKey = privateKey.slice(1, -1);
+                if ((privateKey.startsWith('"') && privateKey.endsWith('"')) || (privateKey.startsWith("'") && privateKey.endsWith("'"))) {
+                    privateKey = privateKey.slice(1, -1).trim();
                 }
-                if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
-                    privateKey = privateKey.slice(1, -1);
-                }
-                privateKey = privateKey.replace(/\\n/g, '\n').replace(/\r\n/g, '\n');
+                privateKey = privateKey
+                    .replace(/\\\\n/g, '\n')
+                    .replace(/\\n/g, '\n')
+                    .replace(/\r\n/g, '\n')
+                    .replace(/\r/g, '\n');
+                console.log(`Private key carregada via env. Tamanho: ${privateKey.length}, Header válido: ${privateKey.includes('-----BEGIN PRIVATE KEY-----')}`);
             }
             if (this.spreadsheetId && clientEmail && privateKey) {
                 this.auth = new googleapis_1.google.auth.JWT({
