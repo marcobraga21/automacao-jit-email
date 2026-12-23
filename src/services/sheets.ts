@@ -19,32 +19,57 @@ export class GoogleSheetsService {
       console.error('Erro ao listar CWD:', err);
     }
 
-    // 1. Tentar carregar via arquivo JSON local (service-account.json ou credentials.json) se existir na raiz
-    const possibleKeyFiles = [
-      path.join(process.cwd(), 'service-account.json'),
-      path.join(process.cwd(), 'public_html', 'service-account.json'),
-      '/home/u409326264/domains/domingosguerra.com.br/public_html/service-account.json',
-      '/home/u409326264/public_html/service-account.json',
-      path.resolve(process.cwd(), '../service-account.json'),
-    ];
-
     let loadedFromFile = false;
-    for (const filePath of possibleKeyFiles) {
-      console.log(`Verificando arquivo de credenciais em: ${filePath}`);
-      if (fs.existsSync(filePath)) {
-        try {
-          const fileContent = fs.readFileSync(filePath, 'utf8');
-          const credentials = JSON.parse(fileContent);
-          this.auth = new google.auth.JWT({
-            email: credentials.client_email,
-            key: credentials.private_key,
-            scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-          });
-          loadedFromFile = true;
-          console.log(`SUCESSO: Google Sheets autenticado via arquivo local: ${filePath}`);
-          break;
-        } catch (e) {
-          console.error(`Erro ao carregar arquivo de credenciais ${filePath}:`, e);
+    try {
+      const currentDirFiles = fs.readdirSync(process.cwd());
+      console.log('Arquivos encontrados no diretório atual:', currentDirFiles);
+      for (const file of currentDirFiles) {
+        if (file.endsWith('.json')) {
+          const fullPath = path.join(process.cwd(), file);
+          try {
+            const content = fs.readFileSync(fullPath, 'utf8');
+            if (content.includes('private_key') && content.includes('client_email')) {
+              const credentials = JSON.parse(content);
+              this.auth = new google.auth.JWT({
+                email: credentials.client_email,
+                key: credentials.private_key,
+                scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+              });
+              loadedFromFile = true;
+              console.log(`SUCESSO: Google Sheets autenticado automaticamente pelo arquivo JSON: ${file}`);
+              break;
+            }
+          } catch (err) {
+            console.error(`Erro ao tentar ler arquivo JSON ${file}:`, err);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Erro ao ler diretório atual:', err);
+    }
+
+    // Se não achou na varredura, tenta caminhos específicos
+    if (!loadedFromFile) {
+      const possibleKeyFiles = [
+        path.join(process.cwd(), 'service-account.json'),
+        path.join(process.cwd(), 'service-account.json.json'),
+        path.join(process.cwd(), 'public_html', 'service-account.json'),
+        '/home/u409326264/domains/domingosguerra.com.br/public_html/service-account.json',
+      ];
+      for (const filePath of possibleKeyFiles) {
+        if (fs.existsSync(filePath)) {
+          try {
+            const fileContent = fs.readFileSync(filePath, 'utf8');
+            const credentials = JSON.parse(fileContent);
+            this.auth = new google.auth.JWT({
+              email: credentials.client_email,
+              key: credentials.private_key,
+              scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+            });
+            loadedFromFile = true;
+            console.log(`SUCESSO: Google Sheets autenticado via caminho específico: ${filePath}`);
+            break;
+          } catch (e) {}
         }
       }
     }
