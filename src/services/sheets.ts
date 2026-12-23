@@ -12,6 +12,13 @@ export class GoogleSheetsService {
     this.spreadsheetId = process.env.GOOGLE_SHEET_ID || '';
     this.tabName = process.env.GOOGLE_SHEET_TAB_NAME || 'Página1';
 
+    try {
+      console.log('CWD atual:', process.cwd());
+      console.log('Arquivos no CWD:', fs.readdirSync(process.cwd()));
+    } catch (err) {
+      console.error('Erro ao listar CWD:', err);
+    }
+
     // 1. Tentar carregar via arquivo JSON local (service-account.json ou credentials.json) se existir na raiz
     const possibleKeyFiles = [
       path.join(process.cwd(), 'service-account.json'),
