@@ -109,73 +109,102 @@ class GoogleSheetsService {
     /**
      * Atualiza o status, a data da etapa (Colunas G a P) e a Coluna Q (Resultado).
      */
-    async updateContactStep(rowIndex, stepColumn, timestamp, resultado) {
+    async updateContactProgress(rowIndex, status, stepColumn, timestamp, resultado = 'Entregue / Válido') {
         const sheets = this.getSheetsClient();
-        const range = `${this.tabName}!${stepColumn}${rowIndex}`;
-        await sheets.spreadsheets.values.update({
-            spreadsheetId: this.spreadsheetId,
-            range,
-            valueInputOption: 'USER_ENTERED',
-            requestBody: {
+        const stepColMap = {
+            'EMAIL 01': 'G',
+            'EMAIL 02': 'H',
+            'EMAIL 03': 'I',
+            'EMAIL 04': 'J',
+            'EMAIL 05': 'K',
+            'EMAIL 06': 'L',
+            'EMAIL 07': 'M',
+            'EMAIL 08': 'N',
+            'EMAIL 09': 'O',
+            'EMAIL 10': 'P',
+        };
+        const targetColLetter = stepColMap[stepColumn];
+        if (!targetColLetter) {
+            throw new Error(`Etapa de e-mail inválida: ${stepColumn}`);
+        }
+        const updates = [
+            {
+                range: `${this.tabName}!A${rowIndex}`,
                 values: [[timestamp]],
             },
-        });
-        if (resultado !== undefined) {
-            const resultRange = `${this.tabName}!Q${rowIndex}`;
-            await sheets.spreadsheets.values.update({
-                spreadsheetId: this.spreadsheetId,
-                range: resultRange,
+            {
+                range: `${this.tabName}!F${rowIndex}`,
+                values: [[status]],
+            },
+            {
+                range: `${this.tabName}!${targetColLetter}${rowIndex}`,
+                values: [[timestamp]],
+            },
+            {
+                range: `${this.tabName}!Q${rowIndex}`,
+                values: [[resultado]],
+            },
+        ];
+        await sheets.spreadsheets.values.batchUpdate({
+            spreadsheetId: this.spreadsheetId,
+            requestBody: {
                 valueInputOption: 'USER_ENTERED',
-                requestBody: {
-                    values: [[resultado]],
-                },
-            });
-        }
+                data: updates,
+            },
+        });
     }
     /**
-     * Remove fisicamente as linhas cujos e-mails retornaram erro/hard bounce (coluna Q).
+     * Atualiza apenas a Coluna Q (Resultado) ou Status em caso de falha.
      */
-    async removeInvalidRows(errorKeywords = ['inválido', 'hard bounce', 'não existe', 'rejeitado', 'blocked']) {
-        const contacts = await this.getContacts();
+    async updateContactResultOnly(rowIndex, resultado) {
         const sheets = this.getSheetsClient();
-        const response = await sheets.spreadsheets.get({
+        await sheets.spreadsheets.values.update({
             spreadsheetId: this.spreadsheetId,
+            range: `${this.tabName}!Q${rowIndex}`,
+            valueInputOption: 'USER_ENTERED',
+            requestBody: {
+                values: [[resultado]],
+            },
         });
-        const sheet = response.data.sheets?.find((s) => s.properties?.title === this.tabName);
-        const sheetId = sheet?.properties?.sheetId;
-        if (sheetId === undefined) {
-            throw new Error(`Aba "${this.tabName}" não encontrada na planilha.`);
-        }
-        const invalidRows = contacts.filter(contact => {
-            if (!contact.resultado)
-                return false;
-            const resLower = contact.resultado.toLowerCase();
-            return errorKeywords.some(kw => resLower.includes(kw));
+    }
+    /**
+     * Remove fisicamente da planilha as linhas que contêm erros ou hard bounces na coluna Q (Resultado).
+     * Executa de baixo para cima para preservar a integridade dos índices das linhas.
+     */
+    async removeInvalidRows() {
+        const contacts = await this.getContacts();
+        const invalidRows = contacts.filter(c => {
+            const res = (c.resultado || '').toLowerCase();
+            return res.includes('inválido') || res.includes('hard bounce') || res.includes('erro no envio');
         });
         if (invalidRows.length === 0) {
             return 0;
         }
-        invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
-        const requests = invalidRows.map(contact => {
-            const zeroBasedIndex = contact.rowIndex - 1;
-            return {
-                deleteDimension: {
-                    range: {
-                        sheetId: sheetId,
-                        dimension: 'ROWS',
-                        startIndex: zeroBasedIndex,
-                        endIndex: zeroBasedIndex + 1,
-                    },
-                },
-            };
-        });
+        const sheets = this.getSheetsClient();
+        const spreadsheet = await sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
+        const sheet = spreadsheet.data.sheets?.find(s => s.properties?.title === this.tabName);
+        const sheetId = sheet?.properties?.sheetId;
+        if (sheetId === undefined) {
+            throw new Error(`Não foi possível localizar o ID numérico da aba "${this.tabName}" no Google Sheets.`);
+        }
+        const sortedRows = invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
+        const requests = sortedRows.map(row => ({
+            deleteDimension: {
+                range: {
+                    sheetId: sheetId,
+                    dimension: 'ROWS',
+                    startIndex: row.rowIndex - 1,
+                    endIndex: row.rowIndex,
+                }
+            }
+        }));
         await sheets.spreadsheets.batchUpdate({
             spreadsheetId: this.spreadsheetId,
             requestBody: {
                 requests,
             },
         });
-        return invalidRows.length;
+        return sortedRows.length;
     }
 }
 exports.GoogleSheetsService = GoogleSheetsService;
