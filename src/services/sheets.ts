@@ -14,7 +14,14 @@ export class GoogleSheetsService {
     let privateKey = process.env.GOOGLE_PRIVATE_KEY || '';
 
     if (privateKey) {
-      privateKey = privateKey.replace(/\\n/g, '\n');
+      privateKey = privateKey.trim();
+      if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
+        privateKey = privateKey.slice(1, -1);
+      }
+      if (privateKey.startsWith("'") && privateKey.endsWith("'")) {
+        privateKey = privateKey.slice(1, -1);
+      }
+      privateKey = privateKey.replace(/\\n/g, '\n').replace(/\r\n/g, '\n');
     }
 
     if (this.spreadsheetId && clientEmail && privateKey) {

@@ -13,19 +13,32 @@ def set_cell_background(cell, fill_hex):
     shd.set(qn('w:fill'), fill_hex)
     tcPr.append(shd)
 
-def add_horizontal_rule(doc, color_hex="D96B27"):
-    p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(4)
-    p.paragraph_format.space_after = Pt(16)
-    pBrd = OxmlElement('w:pBrd')
-    bottom = OxmlElement('w:bottom')
-    bottom.set(qn('w:val'), 'single')
-    bottom.set(qn('w:sz'), '12') # 1.5 pt
-    bottom.set(qn('w:space'), '1')
-    bottom.set(qn('w:color'), color_hex)
-    pBrd.append(bottom)
-    p._element.get_or_add_pPr().append(pBrd)
-    return p
+def add_orange_divider(doc):
+    table = doc.add_table(rows=1, cols=1)
+    table.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cell = table.cell(0, 0)
+    set_cell_background(cell, "D96B27")
+
+    cell.width = Inches(6.5)
+    tr = table.rows[0]._tr
+    trPr = tr.get_or_add_trPr()
+    trHeight = OxmlElement('w:trHeight')
+    trHeight.set(qn('w:val'), '60')
+    trHeight.set(qn('w:hRule'), 'exact')
+    trPr.append(trHeight)
+
+    tcPr = cell._element.get_or_add_tcPr()
+    tcMar = OxmlElement('w:tcMar')
+    for m in ['top', 'bottom', 'left', 'right']:
+        node = OxmlElement(f'w:{m}')
+        node.set(qn('w:w'), '0')
+        node.set(qn('w:type'), 'dxa')
+        tcMar.append(node)
+    tcPr.append(tcMar)
+
+    p_space = doc.add_paragraph()
+    p_space.paragraph_format.space_before = Pt(0)
+    p_space.paragraph_format.space_after = Pt(16)
 
 emails_data = [
     {
@@ -180,38 +193,20 @@ logo_path = os.path.join("IDENTIDADE", "LOGOMARCA_OFICIAL_DOMINGOS_GUERRA.jpeg")
 for item in emails_data:
     doc = Document()
 
-    # Margens padrão A4
     section = doc.sections[0]
     section.top_margin = Inches(1.0)
     section.bottom_margin = Inches(1.0)
     section.left_margin = Inches(1.0)
     section.right_margin = Inches(1.0)
 
-    # Inserir logomarca oficial se existir
     if os.path.exists(logo_path):
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p_logo.paragraph_format.space_after = Pt(8)
-        p_logo.add_run().add_picture(logo_path, width=Inches(2.2))
+        p_logo.paragraph_format.space_after = Pt(12)
+        p_logo.add_run().add_picture(logo_path, width=Inches(3.4))
 
-    # Título do Documento / Cabeçalho
-    p_header = doc.add_paragraph()
-    p_header.paragraph_format.space_after = Pt(2)
-    run_h1 = p_header.add_run("DOMINGOS GUERRA — CONFIABILIDADE INDUSTRIAL\n")
-    run_h1.font.name = 'Montserrat'
-    run_h1.font.size = Pt(13)
-    run_h1.font.bold = True
-    run_h1.font.color.rgb = RGBColor(19, 41, 61) # #13293D
+    add_orange_divider(doc)
 
-    run_h2 = p_header.add_run("Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos")
-    run_h2.font.name = 'Inter'
-    run_h2.font.size = Pt(9)
-    run_h2.font.color.rgb = RGBColor(217, 107, 39) # #D96B27
-
-    # Linha divisória
-    add_horizontal_rule(doc, "D96B27")
-
-    # Assunto
     p_subj = doc.add_paragraph()
     p_subj.paragraph_format.space_after = Pt(8)
     run_subj_label = p_subj.add_run("Assunto Sugerido: ")
@@ -220,17 +215,14 @@ for item in emails_data:
     run_subj_val = p_subj.add_run(item["subject"])
     run_subj_val.font.color.rgb = RGBColor(43, 48, 58)
 
-    # Metadados da Etapa
     p_meta = doc.add_paragraph()
     p_meta.paragraph_format.space_after = Pt(20)
     run_meta = p_meta.add_run(f"Etapa: E-mail {item['num']} de 10 ({item['phase']} — {item['title']})")
     run_meta.font.size = Pt(10)
     run_meta.font.color.rgb = RGBColor(100, 116, 139)
 
-    # Corpo dos parágrafos
     for para_text in item["body"]:
         if para_text.startswith("[BOTÃO CTA:"):
-            # Caixa de botão estilizada (tabela centralizada com fundo Laranja Térmico)
             table = doc.add_table(rows=1, cols=1)
             table.alignment = WD_ALIGN_PARAGRAPH.CENTER
             cell = table.cell(0, 0)
@@ -238,10 +230,9 @@ for item in emails_data:
 
             cell_p = cell.paragraphs[0]
             cell_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            cell_p.paragraph_format.space_before = Pt(10)
-            cell_p.paragraph_format.space_after = Pt(10)
+            cell_p.paragraph_format.space_before = Pt(12)
+            cell_p.paragraph_format.space_after = Pt(12)
 
-            # Limpar o texto do botão mantendo o destaque
             btn_text = para_text.replace("[BOTÃO CTA: ", "").replace("]", "")
             btn_run = cell_p.add_run(f"🔗 {btn_text}")
             btn_run.font.name = 'Montserrat'
@@ -250,6 +241,7 @@ for item in emails_data:
             btn_run.font.color.rgb = RGBColor(255, 255, 255)
 
             p_space = doc.add_paragraph()
+            p_space.paragraph_format.space_before = Pt(0)
             p_space.paragraph_format.space_after = Pt(8)
         else:
             p = doc.add_paragraph()
@@ -260,7 +252,6 @@ for item in emails_data:
             run.font.size = Pt(11)
             run.font.color.rgb = RGBColor(43, 48, 58)
 
-    # Assinatura Oficial
     p_sig = doc.add_paragraph()
     p_sig.paragraph_format.space_before = Pt(32)
     p_sig.paragraph_format.space_after = Pt(4)
@@ -276,9 +267,8 @@ for item in emails_data:
     run_sig_email.font.size = Pt(9.5)
     run_sig_email.font.color.rgb = RGBColor(100, 116, 139)
 
-    # Salvar arquivo Word (.docx)
     filename = os.path.join(word_dir, f"email-{item['num']}.docx")
     doc.save(filename)
-    print(f"Word formatado gerado: {filename}")
+    print(f"Word com divisor laranja perfeito gerado: {filename}")
 
-print("Todos os documentos Word foram re-gerados com formatação executiva, logomarca e botões CTA!")
+print("Todos os documentos Word foram re-gerados com a linha divisória em Laranja Térmico exato!")

@@ -1,0 +1,58 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getEmail06 = getEmail06;
+function getEmail06(empresa, destinatario) {
+    const subject = `Produtividade e agilidade em rotas preditivas na ${empresa}`;
+    const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5511999999999?text=Olá,%20gostaria%20de%20otimizar%20nossas%20rotas%20preditivas.';
+    const bodyHtml = `
+<div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #2B303A; line-height: 1.6; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <div style="border-bottom: 3px solid #D96B27; padding-bottom: 8px; margin-bottom: 20px;">
+    <img src="https://raw.githubusercontent.com/marcobraga21/automacao-jit-email/main/IDENTIDADE/LOGOMARCA_OFICIAL_DOMINGOS_GUERRA.jpeg" alt="Domingos Guerra — Confiabilidade Industrial" style="width: 260px; height: auto; display: block; margin: 0;" />
+  </div>
+
+  <p>Olá, <strong>${destinatario}</strong>,</p>
+
+  <p>Conectar segurança normativa com alta performance operacional é o objetivo de toda equipe de engenharia de ponta na <strong>${empresa}</strong>.</p>
+
+  <p>Quando eliminamos a burocracia de liberação de painéis e a paramentação pesada para cada leitura termográfica, a equipe de manutenção recupera horas preciosas que antes eram gastas apenas em logística de acesso.</p>
+
+  <p>O resultado prático é uma frequência de monitoramento muito maior, detectando microfissuras e aquecimentos anômalos muito antes de se tornarem falhas graves.</p>
+
+  <!-- Botão CTA Clicável -->
+  <div style="text-align: center; margin: 32px 0;">
+    <a href="${ctaUrl}" target="_blank" style="background-color: #D96B27; color: #FFFFFF; padding: 12px 28px; text-decoration: none; border-radius: 6px; font-weight: 600; font-family: 'Montserrat', sans-serif; display: inline-block; box-shadow: 0 4px 6px rgba(217, 107, 39, 0.2);">
+      Otimizar Rotas Preditivas
+    </a>
+  </div>
+
+  <p>Quanto tempo sua equipe gasta hoje para concluir uma rota completa de inspeção em média tensão?</p>
+
+  <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
+    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Drumond Guerra</p>
+    <p style="margin: 2px 0; color: #2B303A; font-size: 13px;">Diretor Técnico | <strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
+    <p style="margin: 2px 0; color: #718096; font-size: 12px;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
+  </div>
+</div>
+  `.trim();
+    const bodyText = `
+DOMINGOS GUERRA — CONFIABILIDADE INDUSTRIAL
+Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos
+
+Olá, ${destinatario},
+
+Conectar segurança normativa com alta performance operacional é o objetivo de toda equipe de engenharia de ponta na ${empresa}.
+
+Quando eliminamos a burocracia de liberação de painéis e a paramentação pesada para cada leitura termográfica, a equipe de manutenção recupera horas preciosas que antes eram gastas apenas em logística de acesso.
+
+O resultado prático é uma frequência de monitoramento muito maior, detectando microfissuras e aquecimentos anômalos muito antes de se tornarem falhas graves.
+
+Para otimizar suas rotas preditivas, acesse: ${ctaUrl}
+
+Quanto tempo sua equipe gasta hoje para concluir uma rota completa de inspeção em média tensão?
+
+Atenciosamente,
+Domingos Drumond Guerra
+Diretor Técnico | Domingos Guerra — Confiabilidade Industrial
+  `.trim();
+    return { subject, bodyHtml, bodyText };
+}
