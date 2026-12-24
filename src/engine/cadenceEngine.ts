@@ -210,7 +210,7 @@ export class CadenceEngine {
   async runCadenceCycle(): Promise<ExecutionReport> {
     const isDryRun = process.env.DRY_RUN === 'true';
     const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '2');
-    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '1', 10);
+    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '10', 10);
 
     const report: ExecutionReport = {
       timestamp: this.getLocalTimestamp(),
