@@ -179,49 +179,64 @@ class GoogleSheetsService {
             'EMAIL 11': 'Q',
         };
         const targetColLetter = stepColMap[stepColumn];
-        if (!targetColLetter) {
-            throw new Error(`Etapa de e-mail inválida: ${stepColumn}`);
-        }
-        const updates = [
-            {
+        try {
+            await sheets.spreadsheets.values.update({
+                spreadsheetId: this.spreadsheetId,
                 range: this.formatRange(tab, `A${rowIndex}`),
-                values: [[timestamp]],
-            },
-            {
-                range: this.formatRange(tab, `F${rowIndex}`),
-                values: [[status]],
-            },
-            {
-                range: this.formatRange(tab, `${targetColLetter}${rowIndex}`),
-                values: [[timestamp]],
-            },
-            {
-                range: this.formatRange(tab, `R${rowIndex}`),
-                values: [[resultado]],
-            },
-        ];
-        await sheets.spreadsheets.values.batchUpdate({
-            spreadsheetId: this.spreadsheetId,
-            requestBody: {
                 valueInputOption: 'USER_ENTERED',
-                data: updates,
-            },
-        });
+                requestBody: { values: [[timestamp]] },
+            });
+        }
+        catch (e) { }
+        try {
+            await sheets.spreadsheets.values.update({
+                spreadsheetId: this.spreadsheetId,
+                range: this.formatRange(tab, `F${rowIndex}`),
+                valueInputOption: 'USER_ENTERED',
+                requestBody: { values: [[status]] },
+            });
+        }
+        catch (e) { }
+        if (targetColLetter) {
+            try {
+                await sheets.spreadsheets.values.update({
+                    spreadsheetId: this.spreadsheetId,
+                    range: this.formatRange(tab, `${targetColLetter}${rowIndex}`),
+                    valueInputOption: 'USER_ENTERED',
+                    requestBody: { values: [[timestamp]] },
+                });
+            }
+            catch (e) { }
+        }
+        if (resultado !== undefined) {
+            try {
+                await sheets.spreadsheets.values.update({
+                    spreadsheetId: this.spreadsheetId,
+                    range: this.formatRange(tab, `R${rowIndex}`),
+                    valueInputOption: 'USER_ENTERED',
+                    requestBody: { values: [[resultado]] },
+                });
+            }
+            catch (e) { }
+        }
     }
     /**
-     * Atualiza apenas a Coluna Q (Resultado) ou Status em caso de falha.
+     * Atualiza apenas a Coluna R (Resultado) ou Status em caso de falha.
      */
     async updateContactResultOnly(rowIndex, resultado) {
         const sheets = this.getSheetsClient();
         const tab = await this.getActiveTabName();
-        await sheets.spreadsheets.values.update({
-            spreadsheetId: this.spreadsheetId,
-            range: this.formatRange(tab, `R${rowIndex}`),
-            valueInputOption: 'USER_ENTERED',
-            requestBody: {
-                values: [[resultado]],
-            },
-        });
+        try {
+            await sheets.spreadsheets.values.update({
+                spreadsheetId: this.spreadsheetId,
+                range: this.formatRange(tab, `R${rowIndex}`),
+                valueInputOption: 'USER_ENTERED',
+                requestBody: {
+                    values: [[resultado]],
+                },
+            });
+        }
+        catch (e) { }
     }
     /**
      * Remove fisicamente da planilha as linhas que contêm erros ou hard bounces na coluna Q (Resultado).

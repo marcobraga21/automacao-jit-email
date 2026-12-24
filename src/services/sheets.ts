@@ -193,52 +193,64 @@ export class GoogleSheetsService {
     };
 
     const targetColLetter = stepColMap[stepColumn];
-    if (!targetColLetter) {
-      throw new Error(`Etapa de e-mail inválida: ${stepColumn}`);
+
+    try {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: this.spreadsheetId,
+        range: this.formatRange(tab, `A${rowIndex}`),
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [[timestamp]] },
+      });
+    } catch (e) {}
+
+    try {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: this.spreadsheetId,
+        range: this.formatRange(tab, `F${rowIndex}`),
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [[status]] },
+      });
+    } catch (e) {}
+
+    if (targetColLetter) {
+      try {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId: this.spreadsheetId,
+          range: this.formatRange(tab, `${targetColLetter}${rowIndex}`),
+          valueInputOption: 'USER_ENTERED',
+          requestBody: { values: [[timestamp]] },
+        });
+      } catch (e) {}
     }
 
-    const updates = [
-      {
-        range: this.formatRange(tab, `A${rowIndex}`),
-        values: [[timestamp]],
-      },
-      {
-        range: this.formatRange(tab, `F${rowIndex}`),
-        values: [[status]],
-      },
-      {
-        range: this.formatRange(tab, `${targetColLetter}${rowIndex}`),
-        values: [[timestamp]],
-      },
-      {
-        range: this.formatRange(tab, `R${rowIndex}`),
-        values: [[resultado]],
-      },
-    ];
-
-    await sheets.spreadsheets.values.batchUpdate({
-      spreadsheetId: this.spreadsheetId,
-      requestBody: {
-        valueInputOption: 'USER_ENTERED',
-        data: updates,
-      },
-    });
+    if (resultado !== undefined) {
+      try {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId: this.spreadsheetId,
+          range: this.formatRange(tab, `R${rowIndex}`),
+          valueInputOption: 'USER_ENTERED',
+          requestBody: { values: [[resultado]] },
+        });
+      } catch (e) {}
+    }
   }
 
   /**
-   * Atualiza apenas a Coluna Q (Resultado) ou Status em caso de falha.
+   * Atualiza apenas a Coluna R (Resultado) ou Status em caso de falha.
    */
   async updateContactResultOnly(rowIndex: number, resultado: string): Promise<void> {
     const sheets = this.getSheetsClient();
     const tab = await this.getActiveTabName();
-    await sheets.spreadsheets.values.update({
-      spreadsheetId: this.spreadsheetId,
-      range: this.formatRange(tab, `R${rowIndex}`),
-      valueInputOption: 'USER_ENTERED',
-      requestBody: {
-        values: [[resultado]],
-      },
-    });
+    try {
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: this.spreadsheetId,
+        range: this.formatRange(tab, `R${rowIndex}`),
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [[resultado]],
+        },
+      });
+    } catch (e) {}
   }
 
   /**

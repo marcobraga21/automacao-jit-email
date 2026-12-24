@@ -195,7 +195,7 @@ class CadenceEngine {
     async runCadenceCycle() {
         const isDryRun = process.env.DRY_RUN === 'true';
         const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '2');
-        const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '3', 10);
+        const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '1', 10);
         const report = {
             timestamp: this.getLocalTimestamp(),
             totalProcessed: 0,
