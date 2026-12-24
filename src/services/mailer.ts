@@ -35,6 +35,9 @@ export class MailerService {
         user,
         pass,
       },
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      socketTimeout: 15000,
     });
   }
 
