@@ -24,7 +24,7 @@ function getEmail02(empresa, destinatario) {
   <!-- Botão CTA Clicável -->
   <div style="text-align: center; margin: 32px 0;">
     <a href="${ctaUrl}" target="_blank" style="background-color: #D96B27; color: #FFFFFF; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: 600; font-family: 'Montserrat', sans-serif; display: inline-block; box-shadow: 0 4px 10px rgba(217, 107, 39, 0.3);">
-      Falar com Domingos Guerra (WhatsApp)
+      CONVERSAR COM A ENGENHARIA
     </a>
   </div>
 
