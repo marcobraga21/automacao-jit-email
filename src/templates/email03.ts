@@ -1,8 +1,8 @@
-import { EmailTemplateContent } from '../types/index.js';
+﻿import { EmailTemplateContent } from '../types/index.js';
 
 export function getEmail03(empresa: string, destinatario: string): EmailTemplateContent {
   const subject = `O impacto financeiro de paradas não planejadas na ${empresa}`;
-  const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5511999999999?text=Olá,%20gostaria%20de%20avaliar%20a%20redução%20de%20paradas%20na%20nossa%20planta.';
+  const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5531996704619?text=Olá,%20gostaria%20de%20avaliar%20a%20redução%20de%20paradas%20na%20nossa%20planta.';
 
   const bodyHtml = `
 <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #2B303A; line-height: 1.6; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -28,7 +28,7 @@ export function getEmail03(empresa: string, destinatario: string): EmailTemplate
   <p>Qual tem sido o maior gargalo em paradas não programadas na <strong>${empresa}</strong> ultimamente?</p>
 
   <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
-    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Drumond Guerra</p>
+    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Guerra</p>
     <p style="margin: 2px 0; color: #2B303A; font-size: 13px;">Diretor Técnico | <strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
     <p style="margin: 2px 0; color: #718096; font-size: 12px;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
   </div>
@@ -52,9 +52,10 @@ Para avaliar oportunidades de redução de paradas, acesse: ${ctaUrl}
 Qual tem sido o maior gargalo em paradas não programadas na ${empresa} ultimamente?
 
 Atenciosamente,
-Domingos Drumond Guerra
+Domingos Guerra
 Diretor Técnico | Domingos Guerra — Confiabilidade Industrial
   `.trim();
 
   return { subject, bodyHtml, bodyText };
 }
+

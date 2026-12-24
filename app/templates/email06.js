@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getEmail06 = getEmail06;
 function getEmail06(empresa, destinatario) {
     const subject = `Produtividade e agilidade em rotas preditivas na ${empresa}`;
-    const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5511999999999?text=Olá,%20gostaria%20de%20otimizar%20nossas%20rotas%20preditivas.';
+    const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5531996704619?text=Olá,%20gostaria%20de%20otimizar%20nossas%20rotas%20preditivas.';
     const bodyHtml = `
 <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #2B303A; line-height: 1.6; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
           <div style="border-bottom: 3px solid #D96B27; padding-bottom: 8px; margin-bottom: 20px;">
@@ -28,7 +28,7 @@ function getEmail06(empresa, destinatario) {
   <p>Quanto tempo sua equipe gasta hoje para concluir uma rota completa de inspeção em média tensão?</p>
 
   <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
-    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Drumond Guerra</p>
+    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Guerra</p>
     <p style="margin: 2px 0; color: #2B303A; font-size: 13px;">Diretor Técnico | <strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
     <p style="margin: 2px 0; color: #718096; font-size: 12px;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
   </div>
@@ -51,7 +51,7 @@ Para otimizar suas rotas preditivas, acesse: ${ctaUrl}
 Quanto tempo sua equipe gasta hoje para concluir uma rota completa de inspeção em média tensão?
 
 Atenciosamente,
-Domingos Drumond Guerra
+Domingos Guerra
 Diretor Técnico | Domingos Guerra — Confiabilidade Industrial
   `.trim();
     return { subject, bodyHtml, bodyText };

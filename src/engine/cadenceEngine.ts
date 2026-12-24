@@ -12,6 +12,7 @@ import { getEmail07 } from '../templates/email07.js';
 import { getEmail08 } from '../templates/email08.js';
 import { getEmail09 } from '../templates/email09.js';
 import { getEmail10 } from '../templates/email10.js';
+import { getEmail11 } from '../templates/email11.js';
 
 export class CadenceEngine {
   private sheetsService: GoogleSheetsService;
@@ -90,10 +91,10 @@ export class CadenceEngine {
   }
 
   /**
-   * Determina qual a próxima etapa de e-mail para o contato com base nas colunas preenchidas (10 etapas).
+   * Determina qual a próxima etapa de e-mail para o contato (Nesta etapa, apenas EMAIL 01 e EMAIL 02 estão ativos).
    */
   private determineNextStep(contact: ContactRow): { step: EmailStep | null; isFinished: boolean } {
-    if (contact.email10) {
+    if (contact.email02) {
       return { step: null, isFinished: true };
     }
     if (!contact.email01) {
@@ -102,35 +103,11 @@ export class CadenceEngine {
     if (!contact.email02) {
       return { step: 'EMAIL 02', isFinished: false };
     }
-    if (!contact.email03) {
-      return { step: 'EMAIL 03', isFinished: false };
-    }
-    if (!contact.email04) {
-      return { step: 'EMAIL 04', isFinished: false };
-    }
-    if (!contact.email05) {
-      return { step: 'EMAIL 05', isFinished: false };
-    }
-    if (!contact.email06) {
-      return { step: 'EMAIL 06', isFinished: false };
-    }
-    if (!contact.email07) {
-      return { step: 'EMAIL 07', isFinished: false };
-    }
-    if (!contact.email08) {
-      return { step: 'EMAIL 08', isFinished: false };
-    }
-    if (!contact.email09) {
-      return { step: 'EMAIL 09', isFinished: false };
-    }
-    if (!contact.email10) {
-      return { step: 'EMAIL 10', isFinished: false };
-    }
     return { step: null, isFinished: true };
   }
 
   /**
-   * Retorna o template correspondente à etapa (10 etapas).
+   * Retorna o template correspondente à etapa (11 etapas).
    */
   private getTemplateForStep(step: EmailStep, empresa: string, destinatario: string) {
     switch (step) {
@@ -154,6 +131,8 @@ export class CadenceEngine {
         return getEmail09(empresa, destinatario);
       case 'EMAIL 10':
         return getEmail10(empresa, destinatario);
+      case 'EMAIL 11':
+        return getEmail11(empresa, destinatario);
       default:
         throw new Error(`Etapa desconhecida: ${step}`);
     }
@@ -282,6 +261,7 @@ export class CadenceEngine {
             email08: '',
             email09: '',
             email10: '',
+            email11: '',
             resultado: '',
           },
         ];

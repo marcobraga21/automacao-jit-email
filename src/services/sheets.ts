@@ -127,7 +127,7 @@ export class GoogleSheetsService {
   async getContacts(): Promise<ContactRow[]> {
     const sheets = this.getSheetsClient();
     const tab = await this.getActiveTabName();
-    const range = this.formatRange(tab, 'A2:Q1000');
+    const range = this.formatRange(tab, 'A2:R1000');
 
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: this.spreadsheetId,
@@ -159,13 +159,14 @@ export class GoogleSheetsService {
         email08: row[13] || '',
         email09: row[14] || '',
         email10: row[15] || '',
-        resultado: row[16] || '',
+        email11: row[16] || '',
+        resultado: row[17] || '',
       };
     });
   }
 
   /**
-   * Atualiza o status, a data da etapa (Colunas G a P) e a Coluna Q (Resultado).
+   * Atualiza o status, a data da etapa (Colunas G a Q) e a Coluna R (Resultado).
    */
   async updateContactProgress(
     rowIndex: number,
@@ -188,6 +189,7 @@ export class GoogleSheetsService {
       'EMAIL 08': 'N',
       'EMAIL 09': 'O',
       'EMAIL 10': 'P',
+      'EMAIL 11': 'Q',
     };
 
     const targetColLetter = stepColMap[stepColumn];
@@ -209,7 +211,7 @@ export class GoogleSheetsService {
         values: [[timestamp]],
       },
       {
-        range: this.formatRange(tab, `Q${rowIndex}`),
+        range: this.formatRange(tab, `R${rowIndex}`),
         values: [[resultado]],
       },
     ];
@@ -231,7 +233,7 @@ export class GoogleSheetsService {
     const tab = await this.getActiveTabName();
     await sheets.spreadsheets.values.update({
       spreadsheetId: this.spreadsheetId,
-      range: this.formatRange(tab, `Q${rowIndex}`),
+      range: this.formatRange(tab, `R${rowIndex}`),
       valueInputOption: 'USER_ENTERED',
       requestBody: {
         values: [[resultado]],

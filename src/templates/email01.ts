@@ -1,8 +1,8 @@
-import { EmailTemplateContent } from '../types/index.js';
+﻿import { EmailTemplateContent } from '../types/index.js';
 
 export function getEmail01(empresa: string, destinatario: string): EmailTemplateContent {
   const subject = `Atualização Normativa: Nova NR-10 e Proteção Coletiva na ${empresa}`;
-  const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5511999999999?text=Olá,%20gostaria%20de%20saber%20mais%20sobre%20as%20Janelas%20JIT%20e%20a%20nova%20NR-10.';
+  const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5531996704619?text=Olá,%20gostaria%20de%20saber%20mais%20sobre%20as%20Janelas%20JIT%20e%20a%20nova%20NR-10.';
 
   const bodyHtml = `
 <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #2B303A; line-height: 1.6; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -31,7 +31,7 @@ export function getEmail01(empresa: string, destinatario: string): EmailTemplate
   <p>Se fizer sentido para sua agenda, teremos muito prazer em apresentar uma demonstração de como adequar os painéis da <strong>${empresa}</strong> em uma breve conversa de 15 minutos.</p>
 
   <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
-    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Drumond Guerra</p>
+    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Guerra</p>
     <p style="margin: 2px 0; color: #2B303A; font-size: 13px;">Diretor Técnico | <strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
     <p style="margin: 2px 0; color: #718096; font-size: 12px;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
   </div>
@@ -53,9 +53,10 @@ Para solicitar a especificação técnica JIT, acesse: ${ctaUrl}
 Se fizer sentido para sua agenda, teremos muito prazer em apresentar uma demonstração de como adequar os painéis da ${empresa} em uma breve conversa de 15 minutos.
 
 Atenciosamente,
-Domingos Drumond Guerra
+Domingos Guerra
 Diretor Técnico | Domingos Guerra — Confiabilidade Industrial
   `.trim();
 
   return { subject, bodyHtml, bodyText };
 }
+

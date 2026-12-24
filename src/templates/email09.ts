@@ -1,8 +1,8 @@
-import { EmailTemplateContent } from '../types/index.js';
+﻿import { EmailTemplateContent } from '../types/index.js';
 
 export function getEmail09(empresa: string, destinatario: string): EmailTemplateContent {
   const subject = `Retorno sobre o investimento (ROI) em confiabilidade na ${empresa}`;
-  const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5511999999999?text=Olá,%20gostaria%20de%20ver%20cases%20e%20ROI%20em%20confiabilidade%20industrial.';
+  const ctaUrl = process.env.DEFAULT_CTA_URL || 'https://wa.me/5531996704619?text=Olá,%20gostaria%20de%20ver%20cases%20e%20ROI%20em%20confiabilidade%20industrial.';
 
   const bodyHtml = `
 <div style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; color: #2B303A; line-height: 1.6; max-width: 600px; margin: 0 auto; background-color: #ffffff; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -28,7 +28,7 @@ export function getEmail09(empresa: string, destinatario: string): EmailTemplate
   <p>Faz sentido avaliarmos uma projeção de ganhos potenciais para a <strong>${empresa}</strong>?</p>
 
   <div style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
-    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Drumond Guerra</p>
+    <p style="margin: 0; color: #13293D; font-weight: bold;">Domingos Guerra</p>
     <p style="margin: 2px 0; color: #2B303A; font-size: 13px;">Diretor Técnico | <strong>Domingos Guerra — Confiabilidade Industrial</strong></p>
     <p style="margin: 2px 0; color: #718096; font-size: 12px;">Soluções em Inspeção Termográfica, Vibração e Instrumentação para Proteção de Ativos</p>
   </div>
@@ -52,9 +52,10 @@ Para ver casos de sucesso, acesse: ${ctaUrl}
 Faz sentido avaliarmos uma projeção de ganhos potenciais para a ${empresa}?
 
 Atenciosamente,
-Domingos Drumond Guerra
+Domingos Guerra
 Diretor Técnico | Domingos Guerra — Confiabilidade Industrial
   `.trim();
 
   return { subject, bodyHtml, bodyText };
 }
+
