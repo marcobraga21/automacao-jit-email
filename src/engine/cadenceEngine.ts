@@ -15,6 +15,7 @@ import { getEmail10 } from '../templates/email10.js';
 import { getEmail11 } from '../templates/email11.js';
 
 export class CadenceEngine {
+  private static isRunning = false;
   private sheetsService: GoogleSheetsService;
   private mailerService: MailerService;
   private aiAgentService: AiAgentService;
@@ -208,9 +209,24 @@ export class CadenceEngine {
    * Executa o ciclo de verificação e envio.
    */
   async runCadenceCycle(): Promise<ExecutionReport> {
-    const isDryRun = process.env.DRY_RUN === 'true';
-    const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '2');
-    const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '10', 10);
+    if (CadenceEngine.isRunning) {
+      console.log('Aviso: Ciclo de cadência já em andamento. Ignorando chamada concorrente.');
+      return {
+        timestamp: this.getLocalTimestamp(),
+        totalProcessed: 0,
+        sentCount: 0,
+        failedCount: 0,
+        skippedCount: 0,
+        details: [],
+        aiSummary: 'Execução ignorada: Já existe um ciclo de envio em andamento.',
+      };
+    }
+
+    CadenceEngine.isRunning = true;
+    try {
+      const isDryRun = process.env.DRY_RUN === 'true';
+      const minHours = parseFloat(process.env.MIN_HOURS_BETWEEN_STEPS || '2');
+      const maxEmailsPerRun = parseInt(process.env.MAX_EMAILS_PER_RUN || '10', 10);
 
     const report: ExecutionReport = {
       timestamp: this.getLocalTimestamp(),
@@ -400,5 +416,8 @@ export class CadenceEngine {
 
     report.aiSummary = `Ciclo concluído: ${report.sentCount} enviados, ${report.failedCount} falhas, ${report.skippedCount} ignorados/aguardando intervalo.`;
     return report;
+    } finally {
+      CadenceEngine.isRunning = false;
+    }
   }
 }
