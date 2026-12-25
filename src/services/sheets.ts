@@ -105,15 +105,25 @@ export class GoogleSheetsService {
   }
 
   private async getActiveTabName(): Promise<string> {
-    try {
-      const sheets = this.getSheetsClient();
-      const res = await sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
-      const firstSheet = res.data.sheets?.[0]?.properties?.title;
-      if (firstSheet) {
-        return firstSheet;
-      }
-    } catch (e) {}
-    return this.tabName || 'Página 1';
+    const requestedTab = this.tabName || 'Página 1';
+    const sheets = this.getSheetsClient();
+
+    const res = await sheets.spreadsheets.get({
+      spreadsheetId: this.spreadsheetId,
+    });
+
+    const availableTabs = (res.data.sheets || [])
+      .map(sheet => sheet.properties?.title)
+      .filter((title): title is string => Boolean(title));
+
+    if (!availableTabs.includes(requestedTab)) {
+      throw new Error(
+        `A aba configurada não foi encontrada: "${requestedTab}". ` +
+        `Abas disponíveis: ${availableTabs.join(', ')}`
+      );
+    }
+
+    return requestedTab;
   }
 
   private formatRange(sheetName: string, a1Notation: string): string {
