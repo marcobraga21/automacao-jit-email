@@ -40,7 +40,12 @@ export class AiAgentService {
         signal: controller.signal,
       });
 
-      const body = await response.json() as { output_text?: string; error?: { message?: string } };
+      const body = await response.json() as {
+        output_text?: string;
+        output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
+        error?: { message?: string };
+      };
+
       if (!response.ok) {
         const message = body.error?.message || `OpenAI HTTP ${response.status}`;
         const error = new Error(message) as Error & { status?: number };
@@ -48,8 +53,14 @@ export class AiAgentService {
         throw error;
       }
 
-      if (!body.output_text) throw new Error('OPENAI_EMPTY_RESPONSE');
-      return body.output_text.trim();
+      const outputText = body.output_text || body.output
+        ?.flatMap(item => item.content || [])
+        .filter(item => item.type === 'output_text' && item.text)
+        .map(item => item.text)
+        .join('');
+
+      if (!outputText) throw new Error('OPENAI_EMPTY_RESPONSE');
+      return outputText.trim();
     } finally {
       clearTimeout(timeout);
     }
