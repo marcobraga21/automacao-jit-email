@@ -137,7 +137,7 @@ export class GoogleSheetsService {
   async getContacts(): Promise<ContactRow[]> {
     const sheets = this.getSheetsClient();
     const tab = await this.getActiveTabName();
-    const range = this.formatRange(tab, 'A2:R1000');
+    const range = this.formatRange(tab, 'A2:R');
 
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: this.spreadsheetId,
