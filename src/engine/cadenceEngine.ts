@@ -32,7 +32,8 @@ export class CadenceEngine {
   private parseDate(value: string): Date | null {
     if (!value) return null;
     let normalized = value.trim();
-    if (!normalized.includes('T') && !/[Z+-]\d\d:?\d\d$/.test(normalized)) normalized = normalized.replace(' ', 'T') + '-03:00';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(normalized)) normalized += 'T00:00:00-03:00';
+    else if (!normalized.includes('T') && !/[Z+-]\d\d:?\d\d$/.test(normalized)) normalized = normalized.replace(' ', 'T') + '-03:00';
     const date = new Date(normalized);
     return Number.isNaN(date.getTime()) ? null : date;
   }
