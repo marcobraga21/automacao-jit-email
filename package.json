@@ -8,7 +8,8 @@
     "start": "node app/api/cron.js",
     "dev": "tsx watch src/server.ts",
     "dry-run": "tsx src/api/cron.ts",
-    "test:smtp": "tsx src/test-smtp.ts"
+    "test:smtp": "tsx src/test-smtp.ts",
+    "test:imap": "tsx src/test-imap.ts"
   },
   "keywords": [
     "automation",
@@ -24,8 +25,11 @@
   "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
+    "@types/mailparser": "^3.9.0",
     "dotenv": "^16.4.5",
     "googleapis": "^140.0.0",
+    "imapflow": "^2.16.0",
+    "mailparser": "^3.15.17",
     "nodemailer": "^6.9.14",
     "zod": "^3.23.8"
   },

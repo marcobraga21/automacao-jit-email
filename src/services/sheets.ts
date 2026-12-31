@@ -264,13 +264,29 @@ export class GoogleSheetsService {
   }
 
   /**
-   * Remove fisicamente da planilha as linhas que contêm erros ou hard bounces na coluna Q (Resultado).
+   * Atualiza o resultado de um contato buscando pelo e-mail.
+   */
+  async updateContactResultByEmail(email: string, resultado: string): Promise<boolean> {
+    try {
+      const contacts = await this.getContacts();
+      const cleanEmail = email.toLowerCase().trim();
+      const contact = contacts.find(c => c.email.toLowerCase().trim() === cleanEmail);
+      if (contact) {
+        await this.updateContactResultOnly(contact.rowIndex, resultado);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  /**
+   * Move os contatos inválidos/bounces/noreply para a aba "Página_noreplay" e os remove da aba ativa.
    */
   async removeInvalidRows(): Promise<number> {
     const contacts = await this.getContacts();
     const invalidRows = contacts.filter(c => {
       const res = (c.resultado || '').toLowerCase();
-      return res.includes('inválido') || res.includes('hard bounce') || res.includes('erro no envio');
+      return res.includes('inválido') || res.includes('hard bounce') || res.includes('erro no envio') || res.includes('noreply');
     });
 
     if (invalidRows.length === 0) {
@@ -288,8 +304,53 @@ export class GoogleSheetsService {
       throw new Error(`Não foi possível localizar o ID numérico da aba "${tab}" no Google Sheets.`);
     }
 
-    const sortedRows = invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
+    const archiveTabName = 'Página_noreplay';
+    const existingTabs = (spreadsheet.data.sheets || []).map(s => s.properties?.title);
 
+    if (!existingTabs.includes(archiveTabName)) {
+      try {
+        await sheets.spreadsheets.batchUpdate({
+          spreadsheetId: this.spreadsheetId,
+          requestBody: {
+            requests: [{
+              addSheet: {
+                properties: { title: archiveTabName }
+              }
+            }]
+          }
+        });
+      } catch (e) {}
+    }
+
+    const rowValuesToArchive: any[][] = [];
+    for (const row of invalidRows) {
+      try {
+        const res = await sheets.spreadsheets.values.get({
+          spreadsheetId: this.spreadsheetId,
+          range: this.formatRange(cleanTab, `A${row.rowIndex}:R${row.rowIndex}`),
+        });
+        if (res.data.values && res.data.values[0]) {
+          rowValuesToArchive.push(res.data.values[0]);
+        }
+      } catch (e) {}
+    }
+
+    if (rowValuesToArchive.length > 0) {
+      try {
+        await sheets.spreadsheets.values.append({
+          spreadsheetId: this.spreadsheetId,
+          range: this.formatRange(archiveTabName, 'A1'),
+          valueInputOption: 'USER_ENTERED',
+          requestBody: {
+            values: rowValuesToArchive,
+          },
+        });
+      } catch (e) {
+        console.error('Erro ao arquivar contatos na aba Página_noreplay:', e);
+      }
+    }
+
+    const sortedRows = invalidRows.sort((a, b) => b.rowIndex - a.rowIndex);
     const requests = sortedRows.map(row => ({
       deleteDimension: {
         range: {

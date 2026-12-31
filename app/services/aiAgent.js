@@ -1,140 +1,109 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AiAgentService = void 0;
-const sdk_1 = __importDefault(require("@anthropic-ai/sdk"));
+/**
+ * OpenAI-backed helper for email review and personalization.
+ * The service fails closed: API errors never trigger an unbounded retry loop.
+ */
 class AiAgentService {
-    client = null;
-    enabled = false;
+    apiKey;
+    model;
+    enabled;
     constructor() {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (apiKey && apiKey.startsWith('sk-ant-')) {
-            this.client = new sdk_1.default({ apiKey });
-            this.enabled = true;
-        }
-        else {
-            console.warn('Aviso: ANTHROPIC_API_KEY não configurada ou inválida. O agente de IA operará em modo de fallback determinístico.');
+        this.apiKey = process.env.OPENAI_API_KEY;
+        this.model = process.env.OPENAI_MODEL || 'gpt-5.4';
+        this.enabled = Boolean(this.apiKey);
+        if (!this.enabled) {
+            console.warn('Aviso: OPENAI_API_KEY não configurada. A automação usará o conteúdo original.');
         }
     }
-    /**
-     * Avalia exceções de envio ou erros temporários e decide a ação resiliente.
-     */
-    async evaluateException(contact) {
-        if (!this.enabled || !this.client) {
-            // Fallback determinístico
-            if (contact.error.includes('ETIMEDOUT') || contact.error.includes('ECONNRESET') || contact.error.includes('Temporary')) {
-                return { action: 'RETRY', reason: 'Erro temporário de rede/SMTP detectado. Recomenda-se nova tentativa.' };
-            }
-            return { action: 'MARK_FAILED', reason: 'Erro permanente ou não recuperável. Marcando como NÃO ENVIADO.' };
-        }
+    async request(prompt, maxOutputTokens) {
+        if (!this.enabled || !this.apiKey)
+            throw new Error('OPENAI_NOT_CONFIGURED');
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 25000);
         try {
-            const prompt = `
-Você é um Agente de IA Sênior especialista em resiliência de e-mails em campanhas B2B.
-Analise o erro ocorrido ao tentar enviar e-mail para a empresa "${contact.empresa}" (${contact.email}).
-Erro retornado: "${contact.error}".
-
-Decida a melhor ação entre:
-- "RETRY" (se for erro temporário de conexão ou SMTP)
-- "MARK_FAILED" (se for e-mail inválido, caixa cheia definitiva, bounce ou bloqueio permanente)
-- "SKIP" (se houver suspeita de spam/política e for melhor pular este ciclo)
-
-Responda estritamente em formato JSON com as chaves: "action" (RETRY, MARK_FAILED ou SKIP) e "reason" (explicação curta).
-`;
-            const response = await this.client.messages.create({
-                model: 'claude-3-5-sonnet-20241022',
-                max_tokens: 300,
-                messages: [{ role: 'user', content: prompt }],
+            const response = await fetch('https://api.openai.com/v1/responses', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${this.apiKey}`,
+                },
+                body: JSON.stringify({
+                    model: this.model,
+                    input: prompt,
+                    max_output_tokens: maxOutputTokens,
+                }),
+                signal: controller.signal,
             });
-            const textContent = response.content.find(c => c.type === 'text');
-            if (textContent && 'text' in textContent) {
-                const parsed = JSON.parse(textContent.text.trim());
+            const body = await response.json();
+            if (!response.ok) {
+                const message = body.error?.message || `OpenAI HTTP ${response.status}`;
+                const error = new Error(message);
+                error.status = response.status;
+                throw error;
+            }
+            const outputText = body.output_text || body.output
+                ?.flatMap(item => item.content || [])
+                .filter(item => item.type === 'output_text' && item.text)
+                .map(item => item.text)
+                .join('');
+            if (!outputText)
+                throw new Error('OPENAI_EMPTY_RESPONSE');
+            return outputText.trim();
+        }
+        finally {
+            clearTimeout(timeout);
+        }
+    }
+    parseJson(text) {
+        const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        return JSON.parse(cleaned);
+    }
+    isRetryable(error) {
+        const status = error?.status;
+        return status === 408 || status === 409 || status === 429 || (status !== undefined && status >= 500);
+    }
+    async evaluateException(contact) {
+        if (!this.enabled) {
+            return { action: 'MARK_FAILED', reason: 'OpenAI não configurada; envio não realizado.' };
+        }
+        const prompt = `Você é um agente sênior de operações de e-mail B2B. Analise o erro abaixo e responda SOMENTE JSON válido com as chaves "action" e "reason". action deve ser RETRY, MARK_FAILED ou SKIP. Use RETRY apenas para falha temporária de rede ou SMTP. Empresa: ${contact.empresa}. Destinatário: ${contact.email}. Erro: ${contact.error}`;
+        try {
+            const parsed = this.parseJson(await this.request(prompt, 300));
+            const action = parsed.action === 'RETRY' || parsed.action === 'SKIP' || parsed.action === 'MARK_FAILED'
+                ? parsed.action
+                : 'MARK_FAILED';
+            return { action, reason: parsed.reason || 'Erro analisado pela IA.' };
+        }
+        catch (error) {
+            if (this.isRetryable(error)) {
+                return { action: 'RETRY', reason: 'Falha temporária na API de IA; tentar em uma execução futura.' };
+            }
+            return { action: 'MARK_FAILED', reason: 'Falha permanente ou indisponibilidade da IA; não repetir nesta execução.' };
+        }
+    }
+    async reviewAndPersonalize(template, empresa, destinatario) {
+        if (!this.enabled)
+            return template;
+        const prompt = `Você é um revisor sênior de cópias B2B. Revise o assunto e o corpo do e-mail abaixo para a empresa "${empresa}" e o destinatário "${destinatario}". Preserve exatamente o tom profissional, o objetivo comercial e todos os fatos. Não invente ofertas nem chamadas para ação. Responda SOMENTE JSON válido com as chaves "subject", "bodyHtml" e "bodyText". Assunto original: ${template.subject}\nHTML original: ${template.bodyHtml}\nTexto original: ${template.bodyText}`;
+        try {
+            const parsed = this.parseJson(await this.request(prompt, 1000));
+            if (parsed.subject && parsed.bodyHtml) {
                 return {
-                    action: parsed.action || 'MARK_FAILED',
-                    reason: parsed.reason || 'Avaliação realizada pelo agente de IA.',
+                    subject: parsed.subject,
+                    bodyHtml: parsed.bodyHtml,
+                    bodyText: parsed.bodyText || template.bodyText,
                 };
             }
         }
         catch (error) {
-            console.error('Erro na chamada ao agente de IA (evaluateException):', error);
-        }
-        return { action: 'MARK_FAILED', reason: 'Fallback após falha no agente de IA.' };
-    }
-    /**
-     * Revisa ou aplica micro-variações seguras no corpo do e-mail sem alterar fatos.
-     */
-    async reviewAndPersonalize(template, empresa, destinatario) {
-        if (!this.enabled || !this.client) {
-            return template;
-        }
-        try {
-            const prompt = `
-Você é um revisor sênior de copys B2B. Revise o assunto e corpo do e-mail abaixo para a empresa "${empresa}" e contato "${destinatario}".
-Regras estritas:
-1. Mantenha exatamente o tom profissional e o objetivo comercial.
-2. Certifique-se de que o nome da empresa "${empresa}" e o destinatário "${destinatario}" estão mencionados corretamente.
-3. Não altere fatos, ofertas ou chamadas para ação.
-
-Assunto original: ${template.subject}
-HTML original: ${template.bodyHtml}
-
-Responda em formato JSON com as chaves: "subject", "bodyHtml", "bodyText".
-`;
-            const response = await this.client.messages.create({
-                model: 'claude-3-5-sonnet-20241022',
-                max_tokens: 1000,
-                messages: [{ role: 'user', content: prompt }],
-            });
-            const textContent = response.content.find(c => c.type === 'text');
-            if (textContent && 'text' in textContent) {
-                const parsed = JSON.parse(textContent.text.trim());
-                if (parsed.subject && parsed.bodyHtml) {
-                    return {
-                        subject: parsed.subject,
-                        bodyHtml: parsed.bodyHtml,
-                        bodyText: parsed.bodyText || template.bodyText,
-                    };
-                }
-            }
-        }
-        catch (error) {
-            console.error('Erro ao refinar e-mail via IA:', error);
+            console.warn('Falha ao revisar e-mail com OpenAI; usando template original.', error);
         }
         return template;
     }
-    /**
-     * Gera um resumo executivo inteligente da rodada do cron.
-     */
     async generateExecutionSummary(report) {
-        if (!this.enabled || !this.client) {
-            return `Relatório gerado deterministicamente: Total processados: ${report.totalProcessed}, Enviados: ${report.sentCount}, Falhas: ${report.failedCount}, Ignorados/Adiados: ${report.skippedCount}.`;
-        }
-        try {
-            const prompt = `
-Como Agente de Operações de IA, resuma de forma executiva, clara e em português do Brasil o relatório da execução do cron abaixo:
-- Total processados: ${report.totalProcessed}
-- Enviados com sucesso: ${report.sentCount}
-- Falhas: ${report.failedCount}
-- Ignorados/Adiados (intervalo/limite): ${report.skippedCount}
-- Detalhes: ${JSON.stringify(report.details.slice(0, 10))}
-
-Escreva um parágrafo executivo destacando o status da cadência e eventuais pontos de atenção.
-`;
-            const response = await this.client.messages.create({
-                model: 'claude-3-5-sonnet-20241022',
-                max_tokens: 300,
-                messages: [{ role: 'user', content: prompt }],
-            });
-            const textContent = response.content.find(c => c.type === 'text');
-            if (textContent && 'text' in textContent) {
-                return textContent.text.trim();
-            }
-        }
-        catch (error) {
-            console.error('Erro ao gerar resumo de execução via IA:', error);
-        }
-        return `Execução concluída. Total: ${report.totalProcessed}, Enviados: ${report.sentCount}, Falhas: ${report.failedCount}.`;
+        return `Execução concluída. Total processado: ${report.totalProcessed}, enviados: ${report.sentCount}, falhas: ${report.failedCount}, ignorados/adiados: ${report.skippedCount}.`;
     }
 }
 exports.AiAgentService = AiAgentService;

@@ -1,5 +1,6 @@
 import { GoogleSheetsService } from '../services/sheets.js';
 import { MailerService } from '../services/mailer.js';
+import { ImapCleanerService } from '../services/imapCleaner.js';
 import { ContactRow, EmailStep, ExecutionReport } from '../types/index.js';
 import { getEmail01 } from '../templates/email01.js';
 import { getEmail02 } from '../templates/email02.js';
@@ -89,7 +90,22 @@ export class CadenceEngine {
       const report: ExecutionReport = { timestamp: this.getLocalTimestamp(), totalProcessed: 0, sentCount: 0, failedCount: 0, skippedCount: 0, details: [], aiSummary: '' };
       if (process.env.DRY_RUN !== 'true' && !this.isBusinessHour()) { report.aiSummary = 'Execução adiada: fora da janela de envio.'; return report; }
       let contacts: ContactRow[] = [];
-      if (process.env.DRY_RUN !== 'true') { try { await this.sheetsService.removeInvalidRows(); } catch (error) { console.error('Falha na limpeza de contatos:', error); } }
+      if (process.env.DRY_RUN !== 'true') {
+        try {
+          await this.sheetsService.removeInvalidRows();
+        } catch (error) {
+          console.error('Falha na limpeza de contatos:', error);
+        }
+        try {
+          const imapCleaner = new ImapCleanerService();
+          const cleanResult = await imapCleaner.organizeInbox();
+          if (cleanResult.movedCount > 0) {
+            console.log(`[IMAP] ${cleanResult.movedCount} e-mail(s) (noreply/bounces/relatórios) movidos para a pasta INBOX.noreplay_relatório.`);
+          }
+        } catch (imapErr) {
+          console.error('Aviso: Falha ao organizar caixa de entrada via IMAP:', imapErr);
+        }
+      }
       contacts = await this.sheetsService.getContacts();
       report.totalProcessed = contacts.length;
       const dailyLimit = this.calculateWarmupLimit();
